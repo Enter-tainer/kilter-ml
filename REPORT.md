@@ -123,7 +123,7 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
   Kilter vision still blocked (no images); TB2 layouts 10/11 images available for TB1→TB2 transfer next.
 
 ## Suggested next steps
-1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) — blocked on asset source (no Kilter images; Tension images are full-board set renders).
+1. Hold-type/visual embedding: DINOv2 hold patches done for Tension (unseen-hold OOD 2.62→1.77); next: TB1→TB2 layout transfer (images exist) and obtain Kilter hold images for Kilter-side vision.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
    targets (CORAL ordinal CDF / neighbour-smoothed soft labels).
 3. Unlabeled wall-shape generalization: pretrain with synthetic warps (no labels needed), then fine-tune.
