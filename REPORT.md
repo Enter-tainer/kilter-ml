@@ -214,6 +214,10 @@ Film-only zero-shot 2.0687; adding surface-distance geometry (center dist − r_
 (Kilter 1.2792 new best, TB1 1.2502) but hurts zero-shot (2.2168) due noisy cross-board radii → keep film-only
 for unseen board; clean masks before using geometry radii.
 
+## Mask-aware DINO pooling results (2026-12-16)
+Maskmean 8x8 token pooling: zero-shot grasshopper **2.0520** (exactV .265, ±1V .675; best), Kilter 1.2890;
+maskmean+FiLM zero-shot 2.2031 (Kilter 1.2824, TB2M 1.1005). Best unseen-board config = maskmean (no FiLM).
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

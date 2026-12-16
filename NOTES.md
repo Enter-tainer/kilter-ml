@@ -756,6 +756,18 @@ using mask-derived equivalent radii (cached per climb in KilterDataset). Combine
 (Kilter best) but not for cross-board until masks cleaned. Next: mask-aware DINO pooling, tight-crop + size token,
 or LoRA visual adapter.
 
+## Mask-aware DINO pooling (8x8 patch tokens weighted by silhouette; 2026-12-16)
+`src/dino_mask_feats.py` → `vision_dino_maskmean.npy` all boards (8x8 DINO patch tokens pooled with the
+silhouette mask; empty masks fallback to uniform; 51 Kilter patches).
+- Plain maskmean (no FiLM): in-domain Kilter 1.2890, TB1 1.2772, TB2M 1.1148, TB2S **1.1218**, decoy 1.1399,
+  soill 1.1859, touchstone 1.2931; zero-shot grasshopper **2.0520** (exactV .265, ±1V .675) — new best zero-shot
+  (vs CLS 2.1269, CLS+FiLM 2.0687).
+- maskmean + scale FiLM: Kilter 1.2824, TB1 1.2578, TB2M **1.1005**, TB2S 1.1501, decoy 1.1555, soill 1.3531,
+  touchstone **1.2321**; zero-shot 2.2031 (worse than maskmean plain).
+→ Mask-aware pooling is the best zero-shot config so far; FiLM helps CLS (2.13→2.07) but hurts with maskmean.
+Takeaways: pooling mask matters for cross-board reuse; keep CLS/maskmean/scale-conditioning variants documented.
+Next: multi-LOO confirmation, tight-crop shape + explicit size token, LoRA/fine-tuned DINOv2 adapter.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

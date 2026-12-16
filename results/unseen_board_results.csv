@@ -13,3 +13,5 @@ loo_grasshopper_visonly_pmean,vis,zero,2.895,0.172,0.4767,3.1005,686
 loo_grasshopper_visonly_p64,vis,zero,3.1479,0.1239,0.4504,3.1005,686
 loo_grasshopper_visonly_hsize_film,vis,zero,2.0687,0.2697,0.6706,3.1005,686
 loo_grasshopper_visonly_film_geom,vis,zero,2.2168,0.2638,0.637,3.1005,686
+loo_grasshopper_visonly_maskmean,vis,zero,2.052,0.2653,0.6749,3.1005,686
+loo_grasshopper_visonly_maskmean_film,vis,zero,2.2031,0.2391,0.6516,3.1005,686
