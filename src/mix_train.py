@@ -78,6 +78,7 @@ def main():
     ap.add_argument('--balanced-boards', action='store_true', help='sample boards equally (inverse board size weights) instead of proportional to dataset size')
     ap.add_argument('--vis-dropout', type=float, default=0.0, help='dropout on the projected visual token features')
     ap.add_argument('--center-y', action='store_true', help='subtract each board train mean difficulty from y (learn board-invariant relative difficulty)')
+    ap.add_argument('--vis-mlp', action='store_true', help='two-layer MLP visual adapter instead of single linear projection')
     ap.add_argument('--vision-file', default='vision_dino.npy', help='per-placement vision feature filename inside each data dir')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
@@ -196,7 +197,7 @@ def main():
                        use_ids=not args.vision_only, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
                        use_mask_flag=bool(args.pretrained),                       n_placements=NP, n_sets=NS,
                        vision_table=vision_table, vis_proj_dim=args.vis_proj_dim,
-                       hold_table=hold_table, hold_film=args.hold_film,
+                       hold_table=hold_table, hold_film=args.hold_film, vis_mlp=args.vis_mlp,
                        vis_feat_dropout=args.vis_dropout,
                        sample_pid_dropout=args.sample_pid_dropout).to(device)
     if args.pretrained:

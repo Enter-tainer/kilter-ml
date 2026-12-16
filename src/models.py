@@ -97,7 +97,8 @@ class SetEncoder(nn.Module):
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
                  angle_linear=False, vision_table=None, sample_pid_dropout=0.0, cfeat_dim=6,
-                 vis_proj_dim=32, hold_table=None, hold_film=False, vis_feat_dropout=0.0):
+                 vis_proj_dim=32, hold_table=None, hold_film=False, vis_feat_dropout=0.0,
+                 vis_mlp=False):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -110,13 +111,21 @@ class SetEncoder(nn.Module):
         self.use_ids = use_ids
         self.use_vision = vision_table is not None
         self.vis_proj_dim = vis_proj_dim
+        self.vis_mlp = vis_mlp
         self.vis_dropout = nn.Dropout(vis_feat_dropout)
         self.hold_dim = int(hold_table.shape[1]) if hold_table is not None else 0
         self.hold_film_flag = bool(hold_film)
         self.sample_pid_dropout = sample_pid_dropout
         if self.use_vision:
             self.register_buffer('vis_table', vision_table.float())
-            self.vis_proj = nn.Linear(int(vision_table.shape[1]), vis_proj_dim)
+            if vis_mlp:
+                hid = 64
+                self.vis_fc1 = nn.Linear(int(vision_table.shape[1]), hid)
+                self.vis_norm = nn.LayerNorm(hid)
+                self.vis_fc2 = nn.Linear(hid, vis_proj_dim)
+                self.vis_adapter_drop = nn.Dropout(dropout)
+            else:
+                self.vis_proj = nn.Linear(int(vision_table.shape[1]), vis_proj_dim)
         if self.hold_dim > 0:
             self.register_buffer('hold_table', hold_table.float())
             if self.hold_film_flag:
@@ -185,7 +194,12 @@ class SetEncoder(nn.Module):
                 masked = torch.zeros(ids.shape[0], ids.shape[1], dtype=torch.bool, device=ids.device)
             parts.append(masked.unsqueeze(-1).to(tf.dtype))
         if self.use_vision:
-            parts.append(self.vis_dropout(self.vis_proj(self.vis_table[ids[..., 0]])))
+            vv = self.vis_table[ids[..., 0]]
+            if self.vis_mlp:
+                vv = self.vis_fc2(self.vis_adapter_drop(F.silu(self.vis_norm(self.vis_fc1(vv)))))
+            else:
+                vv = self.vis_proj(vv)
+            parts.append(self.vis_dropout(vv))
         # hold features are added after tok_proj (separate residual) so emb_norm is not diluted
         e = torch.cat(parts, dim=-1)
         if masked is not None:

@@ -43,7 +43,8 @@ def main():
     vis_table[NP:] = torch.from_numpy(vf)
     if args.no_vision:
         vis_table[NP:] = 0.0
-    vpd = int(sd['vis_proj.weight'].shape[0]) if 'vis_proj.weight' in sd else 32
+    vis_mlp = 'vis_fc1.weight' in sd
+    vpd = int(sd['vis_fc2.weight'].shape[0]) if vis_mlp else (int(sd['vis_proj.weight'].shape[0]) if 'vis_proj.weight' in sd else 32)
     hold_dim = int(sd['hold_table'].shape[1]) if 'hold_table' in sd else 0
     hold_table = None
     if hold_dim > 0:
@@ -67,7 +68,7 @@ def main():
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
                        n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table,
                        vis_proj_dim=vpd, hold_table=hold_table,
-                       hold_film=bool('hold_film.2.weight' in sd)).to(device)
+                       hold_film=bool('hold_film.2.weight' in sd), vis_mlp=vis_mlp).to(device)
     cur = model.state_dict(); new_sd = {}
     for k, v in cur.items():
         if k == 'pid_emb.weight':

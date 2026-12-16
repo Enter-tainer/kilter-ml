@@ -65,13 +65,14 @@ def load_model(t, ckpt, target_dir, np_base, vision_file):
             hf = raw * np.array([1 / 25.0, 1 / 5.0, 1 / 5.0, 1 / 5.0, 1.0, 1.0], dtype=np.float32)
         hold_table = torch.zeros(NP + n_gp, hold_dim)
         hold_table[:NP] = sd['hold_table']; hold_table[NP:] = torch.from_numpy(hf)
-    vpd = int(sd['vis_proj.weight'].shape[0]) if 'vis_proj.weight' in sd else 32
+    vis_mlp = 'vis_fc1.weight' in sd
+    vpd = int(sd['vis_fc2.weight'].shape[0]) if vis_mlp else (int(sd['vis_proj.weight'].shape[0]) if 'vis_proj.weight' in sd else 32)
     dim_inf = int(sd['cls'].shape[-1])
     layers_inf = max(int(k.split('.')[1]) for k in sd if k.startswith('blocks.')) + 1
     model = SetEncoder(dim=dim_inf, layers=layers_inf, heads=4, dropout=0.1, ff_mult=4, use_ids=False,
                        pool='cls_mean', swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
                        n_placements=NP + n_gp, n_sets=2, vision_table=vis_table, vis_proj_dim=vpd,
-                       hold_table=hold_table, hold_film=bool('hold_film.2.weight' in sd))
+                       hold_table=hold_table, hold_film=bool('hold_film.2.weight' in sd), vis_mlp=vis_mlp)
     cur = model.state_dict(); new_sd = {}
     for k, v in cur.items():
         if k == 'vis_table':
