@@ -244,6 +244,12 @@ Zero-shot MAE / mean baseline: Kilter 2.334/3.720, TB1 2.930/3.485, TB2M 2.131/3
 decoy 3.250/3.295, grasshopper 1.936/3.101, soill 2.854/2.087 (n=75), touchstone 3.568/3.175 (n=33).
 6 boards n>=300: mean 2.218 vs baseline 3.614. Single-seed rerun variance ~0.1 → multi-seed needed.
 
+## Zero-shot board offset / few-label calibration (2026-12-16)
+Zero-shot MAE across 8 LOO boards: 2.602 mean; predictions have large board offset (bias +1.2 to +3.6 on most
+boards) despite high rank correlation (corr .61-.88). Oracle bias correction → 1.984; offset from k=10/20
+labeled climbs → 2.092/2.029 (k=50 2.004, k=100 1.997). So ~10-20 reference grades calibrate a new wall;
+tiny boards (soill 2.85→1.83, touchstone 3.57→1.96) gain most. CSV unseen_calibration_summary.csv.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

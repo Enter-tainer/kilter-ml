@@ -62,7 +62,7 @@ def main():
         if args.no_vision:
             hold_table[NP:] = 0.0
     dim_inf = int(sd['cls'].shape[-1]) if 'cls' in sd else 128
-    layers_inf = (max(int(k.split('.')[1]) for k in sd if k.startswith('layer.')) + 1) if any(k.startswith('layer.') for k in sd) else 4
+    layers_inf = (max(int(k.split('.')[1]) for k in sd if k.startswith('blocks.')) + 1) if any(k.startswith('blocks.') for k in sd) else 4
     model = SetEncoder(dim=dim_inf, layers=layers_inf, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
                        n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table,
@@ -107,14 +107,23 @@ def main():
         P.append(p.cpu().numpy()); Y.append(b['y'].cpu().numpy()); V.append(b['v'].cpu().numpy())
     p, y, v = np.concatenate(P), np.concatenate(Y), np.concatenate(V)
     m = metrics(p, y, v)
+    bias = float((p - y).mean())
+    corr = float(np.corrcoef(p, y)[0, 1]) if len(p) > 2 else 0.0
+    if len(p) > 2:
+        slope, intercept = np.polyfit(p, y, 1)
+        mae_lin = float(np.abs(slope * p + intercept - y).mean())
+    else:
+        slope = intercept = 0.0; mae_lin = 0.0
     st = pd.read_parquet(tdir / 'samples.parquet')
     tr = st[(st.split == 'train') & (st.label_valid == 1) & (st.ascensionist_count >= 5)]
     mean_base = float(np.abs(y - tr.difficulty_average.mean()).mean())
     print(f'[{args.tag} {args.unknown}{" novis" if args.no_vision else " vis"}] ZERO-SHOT test mae {m["mae"]:.4f} '
-          f'(n={len(y)}) | mean baseline {mean_base:.4f}', flush=True)
+          f'(n={len(y)}) | mean baseline {mean_base:.4f} | bias {bias:+.3f} corr {corr:.3f} '
+          f'slope {slope:.3f} mae_affine {mae_lin:.4f}', flush=True)
     row = dict(tag=args.tag, mode='novis' if args.no_vision else 'vis', unknown=args.unknown,
                test_mae=round(float(m['mae']), 4), exact_v=round(float(m['exact_v']), 4),
-               within1_v=round(float(m['within1_v']), 4), mean_baseline=round(mean_base, 4), n=int(len(y)))
+               within1_v=round(float(m['within1_v']), 4), mean_baseline=round(mean_base, 4), n=int(len(y)),
+               bias=round(bias, 3), corr=round(corr, 3), slope=round(float(slope), 3), mae_affine=round(mae_lin, 4))
     pd.DataFrame([row]).to_csv(ROOT / 'results/unseen_board_results.csv', mode='a',
                                header=not (ROOT / 'results/unseen_board_results.csv').exists(), index=False)
 

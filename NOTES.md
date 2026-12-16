@@ -958,6 +958,25 @@ Beats mean clearly on Kilter/TB1/TB2M/TB2S/grasshopper, near-mean on decoy, wors
 (TF32/dataloader nondeterminism ±0.1) → differences <~0.15 are noise; multi-seed confirmation needed.
 Summary CSV `results/loo_all_summary.csv`; eval log `results/loo_all_eval.log`.
 
+## Zero-shot bias / few-label calibration analysis (`src/calibrate_unseen.py`, 2026-12-16)
+All 8 LOO models show a **large systematic board-level offset** (predictions too high on most boards) while
+ranking well (corr 0.61–0.88):
+| board | zero-shot MAE | test bias | corr | oracle bias-corrected | k=10 labels | k=20 labels | k=100 |
+| kilter | 2.360 | +1.502 | .810 | 2.039 | 2.172 | 2.105 | 2.048 |
+| tension9 | 2.946 | +1.710 | .657 | 2.550 | 2.681 | 2.608 | 2.574 |
+| tension10 | 2.131 | +1.289 | .860 | 1.876 | 2.003 | 1.912 | 1.889 |
+| tension11 | 1.760 | -0.472 | .878 | 1.721 | 1.814 | 1.760 | 1.732 |
+| decoy | 3.259 | +2.838 | .682 | 2.301 | 2.360 | 2.336 | 2.307 |
+| grasshopper | 1.936 | +1.175 | .819 | 1.688 | 1.776 | 1.725 | 1.700 |
+| soill | 2.854 | +2.765 | .607 | 1.816 | 1.907 | 1.831 | 1.786 |
+| touchstone | 3.568 | +3.568 | .775 | 1.884 | 2.026 | 1.957 | 1.939 |
+Mean across 8 boards: zero-shot 2.602 → oracle bias-corrected 1.984 (affine 1.934); offset calibration from
+k labeled climbs: k=1 2.779 (noisy, worse), k=2 2.402, k=5 2.199, k=10 2.092, k=20 **2.029**, k=50 2.004,
+k=100 1.997; affine k=20 2.186. → Board scale/offset shift explains most of zero-shot error; ~10–20 reference
+grades on a new wall almost close the gap to oracle bias correction (tiny boards gain the most: soill
+2.854→1.831, touchstone 3.568→1.957). Report CRR: correlation of predictions between boards is strong; offset
+calibration is the practical cheap onboarding step. CSV `results/unseen_calibration_summary.csv`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
