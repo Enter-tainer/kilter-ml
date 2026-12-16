@@ -1010,6 +1010,13 @@ grades. LOO grasshopper & decoy (PCA128+FiLM, seed0):
   calibration is better. `--center-y` flag kept in mix_train.py; `src/vis_center_sweep.sh`,
   `results/unseen_calibration_centered.csv`.
 
+## ±1V for unseen (LOO) calibration experiments (2026-12-16)
+`calibrate_unseen.py` now also records exactV/±1V for zero-shot, oracle bias correction, and k-label offsets.
+Across 8 boards: zero-shot ±1V mean **56.9%**; oracle bias-corrected 69.0%; +20 reference grades 68.1%.
+Per-board zero-shot ±1V: Kilter 58.4%, TB1 50.5%, TB2M 63.1%, TB2S 71.2%, decoy 44.0%, grasshopper 72.3%,
+soill 53.3% (n=75), touchstone 42.4% (n=33). These numbers are now in `results/unseen_calibration_summary.csv`
+and the README LOO table; the previous summary table only printed MAE (omission was presentation-only).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

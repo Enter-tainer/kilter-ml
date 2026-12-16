@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader, Subset
 from dataset import KilterDataset
 from models import SetEncoder
 from mix_train import BoardDataset
+from train import GRADE_TO_V
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ['kilter', 'tension9', 'tension10', 'tension11', 'decoy', 'grasshopper', 'soill', 'touchstone']
@@ -33,6 +34,13 @@ def predict(model, ds_wrapped, dev):
         p, _, _ = model(b['tf'], b['ids'], b['cfeat'], b['aidx'], b['ascal'], b['mask'])
         P.append(p.cpu().numpy()); Y.append(b['y'].cpu().numpy())
     return np.concatenate(P), np.concatenate(Y)
+
+
+def v_metrics(pred, y):
+    pid = np.clip(np.rint(pred), 10, 33).astype(int)
+    tid = np.clip(np.rint(y), 10, 33).astype(int)
+    pv = GRADE_TO_V[pid]; tv = GRADE_TO_V[tid]
+    return float(np.mean(pv == tv)), float(np.mean(np.abs(pv - tv) <= 1))
 
 
 def load_model(t, ckpt, target_dir, np_base, vision_file):
@@ -105,24 +113,36 @@ def main():
         oracle_bias = float(np.abs(p_te - bias - y_te).mean())
         sl, ic = np.polyfit(p_te, y_te, 1)
         oracle_aff = float(np.abs(sl * p_te + ic - y_te).mean())
+        zex, zw1 = v_metrics(p_te, y_te)
+        obex, obw1 = v_metrics(p_te - bias, y_te)
         row = dict(board=name, n_test=len(y_te), n_train=len(y_tr), zero_shot=round(zero, 4),
+                   zero_exact_v=round(zex, 4), zero_within1_v=round(zw1, 4),
                    test_bias=round(bias, 3), corr=round(float(np.corrcoef(p_te, y_te)[0, 1]), 3),
-                   oracle_bias_corrected=round(oracle_bias, 4), oracle_affine=round(oracle_aff, 4))
+                   oracle_bias_corrected=round(oracle_bias, 4),
+                   oracle_bias_exact_v=round(obex, 4), oracle_bias_within1_v=round(obw1, 4),
+                   oracle_affine=round(oracle_aff, 4))
         # k-label calibration draws
         for k in ks:
-            off_maes = []; aff_maes = []
+            off_maes = []; aff_maes = []; off_ex = []; off_w1 = []; aff_ex = []; aff_w1 = []
             for _ in range(30):
                 idx = rng.choice(len(y_tr), size=min(k, len(y_tr)), replace=False)
                 b_est = np.mean(p_tr[idx] - y_tr[idx])
                 off_maes.append(np.abs(p_te - b_est - y_te).mean())
+                ex, w1 = v_metrics(p_te - b_est, y_te); off_ex.append(ex); off_w1.append(w1)
                 if k >= 5:
                     X = np.stack([p_tr[idx], np.ones(len(idx))], 1)
                     coef = np.linalg.lstsq(X, y_tr[idx], rcond=None)[0]
                     a = np.clip(coef[0], 0.5, 1.5); b2 = coef[1]
-                    aff_maes.append(np.abs(a * p_te + b2 - y_te).mean())
+                    pa = a * p_te + b2
+                    aff_maes.append(np.abs(pa - y_te).mean())
+                    ex, w1 = v_metrics(pa, y_te); aff_ex.append(ex); aff_w1.append(w1)
             row[f'off_k{k}'] = round(float(np.mean(off_maes)), 4)
+            row[f'off_k{k}_exact_v'] = round(float(np.mean(off_ex)), 4)
+            row[f'off_k{k}_within1_v'] = round(float(np.mean(off_w1)), 4)
             if aff_maes:
                 row[f'aff_k{k}'] = round(float(np.mean(aff_maes)), 4)
+                row[f'aff_k{k}_exact_v'] = round(float(np.mean(aff_ex)), 4)
+                row[f'aff_k{k}_within1_v'] = round(float(np.mean(aff_w1)), 4)
         all_rows.append(row)
         print(name, json.dumps({kk: row[kk] for kk in ['zero_shot', 'test_bias', 'corr', 'oracle_bias_corrected', 'oracle_affine', 'off_k5', 'off_k20', 'off_k100', 'aff_k20'] if kk in row}), flush=True)
     df = pd.DataFrame(all_rows)

@@ -59,18 +59,20 @@ Final model, trained on all 8 image-backed boards, test MAE on each board's held
 
 **Unseen-board zero-shot** (leave-one-board-out; PCA-128 refit without the target board, scale FiLM, same training recipe; single seed):
 
-| target board | test n | zero-shot MAE | mean baseline |
-|---|---:|---:|---:|
-| Kilter | 9,556 | **2.334** | 3.720 |
-| Tension TB1 | 2,576 | **2.930** | 3.485 |
-| Tension TB2 Mirror | 1,703 | **2.131** | 3.913 |
-| Tension TB2 Spray | 1,356 | **1.760** | 3.854 |
-| Decoy | 291 | 3.250 | 3.295 |
-| Grasshopper | 686 | **1.936** | 3.101 |
-| So iLL | 75 | 2.854 | 2.087 |
-| Touchstone | 33 | 3.568 | 3.175 |
+| target board | test n | mean baseline | zero-shot MAE | zero-shot ±1V | +20 ref MAE | +20 ref ±1V |
+|---|---:|---:|---:|---:|---:|---:|
+| Kilter | 9,556 | 3.720 | **2.360** | 58.4% | 2.105 | 64.4% |
+| Tension TB1 | 2,576 | 3.485 | **2.946** | 50.5% | 2.608 | 57.2% |
+| Tension TB2 Mirror | 1,703 | 3.913 | **2.131** | 63.1% | 1.912 | 68.5% |
+| Tension TB2 Spray | 1,356 | 3.854 | **1.760** | 71.2% | 1.760 | 71.2% |
+| Decoy | 291 | 3.295 | **3.259** | 44.0% | 2.336 | 58.1% |
+| Grasshopper | 686 | 3.100 | **1.936** | 72.3% | 1.725 | 76.0% |
+| So iLL | 75 | 2.087 | **2.854** | 53.3% | 1.831 | 76.1% |
+| Touchstone | 33 | 3.175 | **3.568** | 42.4% | 1.957 | 73.3% |
 
-Average over the 6 boards with test n ≥ 300: **2.218 MAE vs 3.614 mean baseline**. So iLL/Touchstone tests are tiny (75/33 rows) and not reliable; Decoy is the one mid-size board where zero-shot is almost at the mean baseline.
+Average over the 5 boards with test n ≥ 300: **2.227 MAE vs 3.615 mean baseline**. So iLL/Touchstone tests are tiny (75/33 rows) and not reliable; Decoy is the one mid-size board where zero-shot is almost at the mean baseline.
+
+`±1V` uses the same Kilter grade-id → V mapping as the in-domain table. Raw zero-shot ±1V is low because the board offset shifts every prediction; offset calibration with 20 reference grades lifts the mean across 8 boards from **56.9% to 68.1% ±1V** (oracle bias correction: 69.0%).
 
 **What makes unseen-board numbers work: board-offset calibration.** Zero-shot predictions rank climbs well (Pearson corr 0.61–0.88, slope ~0.85–1.03) but have a large systematic board-level offset (e.g. +1.5 id on Kilter, +2.8 on Decoy, +3.6 on Touchstone), because each community's grade scale has a different mean. Across all 8 boards:
 
