@@ -337,6 +337,22 @@ uses unknown (24). On v2 data: pretrain place_acc 7.6% (vs 8.5% unconditional), 
 **1.304±0.005** (1.2991 / 1.3093), exactV 40.2%, ±1V 83.3% vs unconditional 1.307±0.001 / 40.1% / 83.4%
 → within seed noise, no gain. Negative result for this variant.
 
+## Ratings: a mean, not a distribution — and a KL (soft-target) test
+- Kilter shared stats are point values: `difficulty_average` (mean of community votes on the 1–39 ladder,
+  per climb×angle), `display_difficulty`, `ascensionist_count`; no vote histogram in the snapshot.
+  (`quality_average` is a separate star rating mean.)
+- Boardsesh publishes a *grades sibling* artifact (`...-grades.db`, 371,722 rows, downloaded to
+  `data/new_kilter1_grades.db`): `local_grade`, `universal_grade` (= local−1), `grade_low`, `grade_high`
+  (uncertainty interval; e.g. asc=10 → ±~2.2 ids, asc=0 → ±~3.5), `confidence`
+  (provisional / setter_only / ...), `ascensionist_count`. That is an interval, not a PMF.
+- KL loss for a distribution target: `KL(q‖p) = CE(q,p) − H(q)`, so with a point target it reduces to the
+  CE we already use. Tested an approximate q: Gaussian-soft target over the 24 grade bins centred on
+  `difficulty_average`, σ=1.2 ids (`train.py --ce-target-sigma 1.2`, v2 data, 2 seeds):
+  test MAE **1.310±0.003** (1.3120 / 1.3081) vs hard CE **1.307±0.001** → **no gain** (val identical).
+- Distribution outputs tried: heteroscedastic Laplace NLL head (μ, b) — MAE unchanged, learned b≈1.18
+  matches the twin-label noise; 24-bin CE head already gives a predictive distribution (used for ±1 V bands).
+  A true vote-distribution target would need per-user ascent grades (not in shared snapshots).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

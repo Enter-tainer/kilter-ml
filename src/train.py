@@ -43,8 +43,17 @@ def metrics(pred, y, v_true):
     )
 
 
+def grade_ce(logits, y, grade, sigma=0.0):
+    """Cross-entropy against hard grade bin (sigma=0) or a Gaussian-softened distribution (KL up to H(q))."""
+    if sigma and sigma > 0:
+        centers = torch.arange(10, 34, dtype=logits.dtype, device=logits.device)
+        q = torch.softmax(-(centers.unsqueeze(0) - y.unsqueeze(1)).pow(2) / (2 * sigma * sigma), dim=-1)
+        return -(q * F.log_softmax(logits, dim=-1)).sum(-1).mean()
+    return F.cross_entropy(logits, grade)
+
+
 @torch.no_grad()
-def evaluate(model, loader, device, ce_w, nll=False):
+def evaluate(model, loader, device, ce_w, nll=False, ce_sigma=0.0):
     model.eval()
     ps, ys, vs, losses, angs, scs = [], [], [], [], [], []
     for b in loader:
@@ -56,7 +65,7 @@ def evaluate(model, loader, device, ce_w, nll=False):
             loss = (l_loss * b['w']).mean()
         else:
             loss = (F.smooth_l1_loss(pred, b['y'], reduction='none', beta=1.0) * b['w']).mean()
-        loss = loss + ce_w * F.cross_entropy(logits, b['grade'])
+        loss = loss + ce_w * grade_ce(logits, b['y'], b['grade'], ce_sigma)
         losses.append(float(loss) * len(pred))
         ps.append(pred.cpu().numpy()); ys.append(b['y'].cpu().numpy()); vs.append(b['v'].cpu().numpy())
         angs.append(b['angle'].cpu().numpy()); scs.append(torch.exp(logb.clamp(-5, 3)).cpu().numpy())
@@ -119,6 +128,8 @@ def main():
     ap.add_argument('--coord-mode', type=str, default='abs', choices=['abs', 'rel', 'world3d'])
     ap.add_argument('--train-angle', type=int, default=-1)
     ap.add_argument('--nll', action='store_true', help='heteroscedastic Laplace NLL regression head')
+    ap.add_argument('--ce-target-sigma', type=float, default=0.0,
+                    help='>0: KL to Gaussian-soft grade-bin target (sigma in grade-id units); 0: hard CE')
     ap.add_argument('--data-dir', type=str, default='')
     ap.add_argument('--frac-train', type=float, default=1.0)
     ap.add_argument('--save-preds', type=str, default='')
@@ -204,12 +215,12 @@ def main():
                 loss = (l_reg * b['w']).mean()
             else:
                 loss = (F.smooth_l1_loss(pred, b['y'], reduction='none', beta=1.0) * b['w']).mean()
-            loss = loss + args.ce_weight * F.cross_entropy(logits, b['grade'])
+            loss = loss + args.ce_weight * grade_ce(logits, b['y'], b['grade'], args.ce_target_sigma)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(); sched.step()
-        vm = evaluate(model, dl_va, device, args.ce_weight, args.nll)
+        vm = evaluate(model, dl_va, device, args.ce_weight, args.nll, args.ce_target_sigma)
         score = -vm['mae']
         if score > best:
             best = score; best_val = vm
@@ -219,7 +230,7 @@ def main():
               f"lr {sched.get_last_lr()[0]:.2e} ({time.time()-t0:.0f}s)", flush=True)
 
     model.load_state_dict(best_state)
-    tm = evaluate(model, dl_te, device, args.ce_weight, args.nll)
+    tm = evaluate(model, dl_te, device, args.ce_weight, args.nll, args.ce_target_sigma)
     sec = time.time() - t0
     print(f"[{args.tag or 'run'} s{args.seed}] BEST val mae {best_val['mae']:.4f} "
           f"±1V {best_val['within1_v']:.4f} | TEST mae {tm['mae']:.4f} "
@@ -240,7 +251,8 @@ def main():
         print('saved preds', args.save_preds, flush=True)
     if args.eval_train:
         trm = evaluate(model, DataLoader(tr, batch_size=512, shuffle=False,
-                                         collate_fn=KilterDataset.collate), device, args.ce_weight, args.nll)
+                                         collate_fn=KilterDataset.collate), device, args.ce_weight, args.nll,
+                       args.ce_target_sigma)
         print(f"  train-eval mae {trm['mae']:.4f} ±1V {trm['within1_v']:.4f} exactV {trm['exact_v']:.4f}", flush=True)
 
     RESULTS.parent.mkdir(parents=True, exist_ok=True)

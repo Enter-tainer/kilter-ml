@@ -145,6 +145,7 @@ Tension data with matched optimizer steps).
 - **Leave-one-angle-out:** train on 40° only → 30° / 45° / 50° MAE 3.4 / 5.0 / 7.0. The failure is the unseen label shift (30°−40° = −1.25 id, 50°−40° = +1.24 id), not geometry.
 - **Frozen encoder + linear head:** 1.872 — pretraining provides a good initialization, not a linearly readable grade embedding.
 - **Grade-conditioned masked-hold pretraining** (extra grade-bin token during pretraining, unknown at inference): 1.304 ± 0.005 vs 1.307 ± 0.001 unconditional — no gain.
+- **KL to a Gaussian-soft grade target** (σ = 1.2 ids over the 24 bins, i.e. distributional target): 1.310 ± 0.003 vs hard CE 1.307 ± 0.001 — no gain.
 
 ## Roadmap
 
