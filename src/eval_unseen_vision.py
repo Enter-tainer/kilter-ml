@@ -22,6 +22,7 @@ def main():
     ap.add_argument('--no-vision', action='store_true')
     ap.add_argument('--no-ids', action='store_true', help='model trained --vision-only (no pid embeddings, shared set emb, n_sets=2)')
     ap.add_argument('--vision-file', default='vision_dino.npy')
+    ap.add_argument('--geom-radius', action='store_true')
     ap.add_argument('--tag', default='unseen_vis')
     args = ap.parse_args()
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -86,7 +87,7 @@ def main():
             raise RuntimeError(f'unmatched {k}')
     model.load_state_dict(new_sd); model.eval()
 
-    ds = KilterDataset('test', 5, 'sqrtlog', data_dir=str(tdir))
+    ds = KilterDataset('test', 5, 'sqrtlog', data_dir=str(tdir), geom_radius=args.geom_radius)
     dl = DataLoader(ds, batch_size=512, collate_fn=KilterDataset.collate)
     P, Y, V = [], [], []
     for b in dl:

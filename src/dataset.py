@@ -15,7 +15,7 @@ ANGLE2IDX = {int(a): i for i, a in enumerate(ANGLES)}
 class KilterDataset(Dataset):
     def __init__(self, split='train', min_asc=5, weighting='sqrtlog', ood_mode='all',
                  coord_mode='abs', angles=None, data_dir=None, role_mode='full', mirror_aug=0.0,
-                 role_dropout=0.0, angles_exclude=None, asc_feat=False):
+                 role_dropout=0.0, angles_exclude=None, asc_feat=False, geom_radius=False):
         # load once per data_dir, share across instances via class cache
         data_dir = Path(data_dir) if data_dir else OUT
         if not hasattr(KilterDataset, '_caches'):
@@ -39,6 +39,16 @@ class KilterDataset(Dataset):
         self.mirror_aug = mirror_aug
         self.role_dropout = role_dropout
         self.asc_feat = asc_feat
+        self.geom_radius = geom_radius
+        if geom_radius:
+            hp = data_dir / 'hold_size_feats.npy'
+            if hp.exists():
+                rad_in = np.load(hp)[:, 1] / 2.0
+                rad_m = rad_in * 0.0254
+                self.rad_tok = rad_m[c['pid']]
+            else:
+                self.rad_tok = np.zeros(len(c['pid']), dtype=np.float32)
+            self._geom_cache = {}
         self.mirror_perm = None
         mp = data_dir / 'mirror_perm.npy'
         if mirror_aug > 0 and mp.exists():
@@ -86,6 +96,23 @@ class KilterDataset(Dataset):
         ci = self.climb_idx[i]
         a, b = self.off[ci], self.off[ci + 1]
         tf = self.tfeat[a:b].copy()
+        if self.geom_radius:
+            f3 = self._geom_cache.get(ci)
+            if f3 is None:
+                xy = self.tfeat[a:b, :2]
+                rad = self.rad_tok[a:b]
+                d = np.sqrt(((xy[:, None, :] - xy[None, :, :]) ** 2).sum(-1))
+                surf = np.maximum(d - rad[:, None] - rad[None, :], 0.01)
+                np.fill_diagonal(surf, np.inf)
+                rr = self.role[a:b]
+                def mind(mask):
+                    if not mask.any():
+                        return np.zeros(len(surf), dtype=np.float32)
+                    v = surf[:, mask].min(1)
+                    return np.where(np.isfinite(v), v, 0.0).astype(np.float32)
+                f3 = np.stack([mind(np.ones(len(surf), dtype=bool)), mind(rr == 1), mind(rr == 3)], 1)
+                self._geom_cache[ci] = f3
+            tf[:, 2:5] = f3
         tf[:, :5] /= 4.0  # metres -> ~unit scale; yrank stays 0..1
         ids = np.stack([self.pid[a:b], self.role[a:b], self.sid[a:b]], axis=1)
         cf = self.cfeat[ci].copy()

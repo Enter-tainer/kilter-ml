@@ -209,6 +209,11 @@ Baseline CLS/proj32 Kilter 1.2830, zero-shot 2.1269; patchmean zero-shot 2.895 (
 **scale FiLM (scalar log size + border/empty → γ,β residual) zero-shot 2.0687 (±1V .671), Kilter 1.2867** —
 best zero-shot; DINO CLS already linearly encodes hold size (R² .97–.99) so conditioning > extra contour features.
 
+## Scale FiLM + surface geometry results (2026-12-16)
+Film-only zero-shot 2.0687; adding surface-distance geometry (center dist − r_i − r_j) improves in-domain
+(Kilter 1.2792 new best, TB1 1.2502) but hurts zero-shot (2.2168) due noisy cross-board radii → keep film-only
+for unseen board; clean masks before using geometry radii.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

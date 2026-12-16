@@ -72,6 +72,7 @@ def main():
     ap.add_argument('--hold-feats', action='store_true', help='add engineered hold silhouette/size features (hold_size_feats.npy) per placement')
     ap.add_argument('--hold-scalar', action='store_true', help='use 3-d hold scale features [log diameter, border, empty] instead of raw 6-d silhouette stats')
     ap.add_argument('--hold-film', action='store_true', help='apply FiLM (scale-conditioned modulation) from hold features to every token')
+    ap.add_argument('--geom-radius', action='store_true', help='use surface distances (center dist - r_i - r_j) for neighbour features in tokens')
     ap.add_argument('--vision-file', default='vision_dino.npy', help='per-placement vision feature filename inside each data dir')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
@@ -101,7 +102,8 @@ def main():
     for name, d, ws in specs:
         npids = len(pd.read_csv(Path(d) / 'placements.csv'))
         raws = {split: KilterDataset(split, 5, 'sqrtlog', data_dir=d,
-                                     role_dropout=args.role_dropout if split == 'train' else 0.0)
+                                     role_dropout=args.role_dropout if split == 'train' else 0.0,
+                                     geom_radius=args.geom_radius)
                 for split in ('train', 'val', 'test')}
         unseen = None; has_unseen = None
         if args.ood_holdout > 0:

@@ -745,6 +745,17 @@ Diagnostic: DINO CLS features linearly encode log(equivalent diameter) almost pe
 and scale FiLM is the first integration that improves unseen-board zero-shot. Next: surface-distance geometry
 (dist − r_i − r_j) / radius in tf, mask-aware pooling, and LoRA/adapters on DINO.
 
+## Scale FiLM + surface-distance geometry (2026-12-16)
+`--geom-radius`: replace center-to-center neighbour distances with surface distances `max(center_dist - r_i - r_j, 0.01)`
+using mask-derived equivalent radii (cached per climb in KilterDataset). Combined with `--hold-scalar --hold-film`:
+- In-domain: **Kilter 1.2792** (baseline 1.2830, film-only 1.2867; new best), TB1 1.2502 (best), TB2M 1.1041,
+  TB2S 1.1513, decoy 1.1406, soill 1.1468, touchstone 1.2536.
+- Zero-shot grasshopper: **2.2168** (exactV .264, ±1V .637) — worse than film-only 2.0687 (and baseline 2.1269);
+  radius estimates are board-noisy (clipped masks) so surface geometry shifts cross-board.
+→ Keep `--hold-scalar --hold-film` as best unseen-board zero-shot config; surface geometry useful in-domain
+(Kilter best) but not for cross-board until masks cleaned. Next: mask-aware DINO pooling, tight-crop + size token,
+or LoRA visual adapter.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
