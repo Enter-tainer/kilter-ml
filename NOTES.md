@@ -932,6 +932,14 @@ vs mean 3.2948 — best decoy zero-shot so far (PCA128 2.8570, raw hybrid 2.7869
 2.8252). ZCA helps decoy but hurts grasshopper (2.2287 vs 1.9104) → target-dependent again; consider averaging
 PCA128 + PCA128-ZCA features/predictions, or evaluate on a third LOO board.
 
+## Capacity sweep on PCA128: scale FiLM wins, dim64 hurts (2026-12-16)
+- PCA128 + `--hold-scalar --hold-film`: in-domain Kilter 1.2794, TB1 1.2675, TB2M 1.1189, TB2S 1.2112,
+  decoy 1.1431, soill 1.1200, touchstone 1.2472; zero-shot grasshopper **1.8166** — new best zero-shot
+  (manifest PCA128 1.9104, CLS+FiLM 2.0687, CLS 2.1269).
+- dim64 model on PCA128: in-domain Kilter 1.3795, TB1 1.3618, ...; zero-shot **2.9901** (worse) → capacity
+  reduction too aggressive; keep dim128.
+Full LOO across all 8 boards now launched with best config (PCA128 per-target fit + scale FiLM).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

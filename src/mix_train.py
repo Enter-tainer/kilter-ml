@@ -91,8 +91,11 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     torch.backends.cuda.matmul.allow_tf32 = True
 
-    specs = [('kilter', args.kilter_dir, args.kilter_weight),
-             ('tension', args.tension_dir, args.tension_weight)]
+    specs = []
+    if args.kilter_dir and args.kilter_dir != '-':
+        specs.append(('kilter', args.kilter_dir, args.kilter_weight))
+    if args.tension_dir and args.tension_dir != '-':
+        specs.append(('tension', args.tension_dir, args.tension_weight))
     for nm, dd in [('tension10', args.tension10_dir), ('tension11', args.tension11_dir),
                    ('decoy', args.decoy_dir), ('grasshopper', args.grasshopper_dir),
                    ('soill', args.soill_dir), ('touchstone', args.touchstone_dir)]:
@@ -258,8 +261,8 @@ def main():
                pretrained=int(bool(args.pretrained)), freeze_encoder=0, coord_mode='abs', train_angle=-1,
                nll=0, test_scale_mean=None, exclude_ood=0, test_ood=0, params=n_params,
                val_mae=best_info[2], val_within1_v=0.0,
-               test_mae=tm['kilter']['mae'], test_within1_id=tm['kilter']['within1_id'],
-               test_exact_v=tm['kilter']['exact_v'], test_within1_v=tm['kilter']['within1_v'],
+               test_mae=tm.get('kilter', {}).get('mae', 0.0), test_within1_id=tm.get('kilter', {}).get('within1_id', 0.0),
+               test_exact_v=tm.get('kilter', {}).get('exact_v', 0.0), test_within1_v=tm.get('kilter', {}).get('within1_v', 0.0),
                sec=round(sec, 1), mix=str(args.tag), mirror_aug=args.mirror_aug,
                tension_test_mae=tm['tension']['mae'] if 'tension' in tm else None,
                tension_test_exact_v=tm['tension']['exact_v'] if 'tension' in tm else None,
