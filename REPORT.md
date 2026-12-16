@@ -122,8 +122,17 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
   **1.7589** (vis only), seen unchanged (1.7188→1.7145/1.6779); full-data in-domain 1.4957 → 1.4939.
   Kilter vision still blocked (no images); TB2 layouts 10/11 images available for TB1→TB2 transfer next.
 
+## Cross-board vision completed (2026-12-16)
+- Kilter images recovered via Climbdex mirror (`climbdex.com/board-images/kilter/...`): 692 placements, 641 have
+  hold pixels (51 top-row 12x14 holds absent from layer PNG → gray placeholder), DINOv2 features [692,384].
+- Tension TB2 Mirror/Spray, decoy, grasshopper, soill, touchstone: cleaned datasets + clean 96x96 hold patches +
+  DINOv2 features built (`results/cross_vision_*.json`).
+- Unseen-hold OOD (4% placements unseen, pid → pid+vis → vis-only): Kilter 1.457→1.434→1.398; TB1 2.624→1.769→1.759;
+  TB2 Mirror 1.786→1.714→1.672; TB2 Spray 1.948→1.734→1.702; Decoy 1.981→1.627→1.526; Grasshopper 1.452→1.209→1.202;
+  soill/touchstone test sets too tiny (22/14 rows) to conclude. Figure `docs/figures/fig_vision_crossboards.png`.
+
 ## Suggested next steps
-1. Hold-type/visual embedding: DINOv2 hold patches done for Tension (unseen-hold OOD 2.62→1.77); next: TB1→TB2 layout transfer (images exist) and obtain Kilter hold images for Kilter-side vision.
+1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
    targets (CORAL ordinal CDF / neighbour-smoothed soft labels).
 3. Unlabeled wall-shape generalization: pretrain with synthetic warps (no labels needed), then fine-tune.

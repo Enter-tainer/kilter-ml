@@ -1,0 +1,162 @@
+{
+ "Kilter": {
+  "n_placements": 692,
+  "n_unseen": 28,
+  "n_test_seen": 6171,
+  "n_test_ood": 3385,
+  "pid": {
+   "seen": 1.4959,
+   "ood": 1.457
+  },
+  "pid_vis": {
+   "seen": 1.4947,
+   "ood": 1.4335
+  },
+  "vis": {
+   "seen": 1.4688,
+   "ood": 1.3984
+  },
+  "tiny": false,
+  "img_note": "641/692 holds have images"
+ },
+ "Tension TB1": {
+  "n_placements": 303,
+  "n_unseen": 12,
+  "n_test_seen": 1385,
+  "n_test_ood": 1191,
+  "pid": {
+   "seen": 1.7188,
+   "ood": 2.6236
+  },
+  "pid_vis": {
+   "seen": 1.7145,
+   "ood": 1.7694
+  },
+  "vis": {
+   "seen": 1.6779,
+   "ood": 1.7589
+  },
+  "tiny": false,
+  "img_note": "alpha-CC patches"
+ },
+ "Tension TB2 Mirror": {
+  "n_placements": 690,
+  "n_unseen": 28,
+  "n_test_seen": 1070,
+  "n_test_ood": 633,
+  "pid": {
+   "seen": 1.6148,
+   "ood": 1.786
+  },
+  "pid_vis": {
+   "seen": 1.6467,
+   "ood": 1.7143
+  },
+  "vis": {
+   "seen": 1.5937,
+   "ood": 1.672
+  },
+  "tiny": false,
+  "img_note": ""
+ },
+ "Tension TB2 Spray": {
+  "n_placements": 690,
+  "n_unseen": 28,
+  "n_test_seen": 882,
+  "n_test_ood": 474,
+  "pid": {
+   "seen": 1.8373,
+   "ood": 1.948
+  },
+  "pid_vis": {
+   "seen": 1.6592,
+   "ood": 1.7337
+  },
+  "vis": {
+   "seen": 1.6462,
+   "ood": 1.7015
+  },
+  "tiny": false,
+  "img_note": ""
+ },
+ "Decoy": {
+  "n_placements": 458,
+  "n_unseen": 18,
+  "n_test_seen": 170,
+  "n_test_ood": 121,
+  "pid": {
+   "seen": 1.7592,
+   "ood": 1.9813
+  },
+  "pid_vis": {
+   "seen": 1.5898,
+   "ood": 1.6268
+  },
+  "vis": {
+   "seen": 1.4528,
+   "ood": 1.5259
+  },
+  "tiny": false,
+  "img_note": ""
+ },
+ "Grasshopper": {
+  "n_placements": 466,
+  "n_unseen": 19,
+  "n_test_seen": 406,
+  "n_test_ood": 280,
+  "pid": {
+   "seen": 1.4399,
+   "ood": 1.4515
+  },
+  "pid_vis": {
+   "seen": 1.301,
+   "ood": 1.2094
+  },
+  "vis": {
+   "seen": 1.3945,
+   "ood": 1.2023
+  },
+  "tiny": false,
+  "img_note": ""
+ },
+ "So iLL (tiny)": {
+  "n_placements": 340,
+  "n_unseen": 14,
+  "n_test_seen": 53,
+  "n_test_ood": 22,
+  "pid": {
+   "seen": 1.5114,
+   "ood": 1.171
+  },
+  "pid_vis": {
+   "seen": 1.744,
+   "ood": 1.6107
+  },
+  "vis": {
+   "seen": 1.3943,
+   "ood": 1.9111
+  },
+  "tiny": true,
+  "img_note": ""
+ },
+ "Touchstone (tiny)": {
+  "n_placements": 648,
+  "n_unseen": 26,
+  "n_test_seen": 19,
+  "n_test_ood": 14,
+  "pid": {
+   "seen": 3.1205,
+   "ood": 1.9798
+  },
+  "pid_vis": {
+   "seen": 3.1476,
+   "ood": 2.5653
+  },
+  "vis": {
+   "seen": 2.9929,
+   "ood": 2.271
+  },
+  "tiny": true,
+  "img_note": ""
+ }
+}

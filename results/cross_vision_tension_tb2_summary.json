@@ -1,0 +1,501 @@
+{
+  "board": "tension",
+  "layouts": {
+    "10": {
+      "layout": 10,
+      "snapshot": {
+        "path": "data/cross/tension10.db",
+        "bytes": 27316224,
+        "manifest_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/10/2026-12-16T02-23-15-964Z.db",
+        "manifest_key": "board-snapshots/v1-gzip/tension/10/2026-12-16T02-23-15-964Z.db",
+        "built_at": "2026-12-16T02:23:15.964Z",
+        "compressed_bytes": 9884528,
+        "uncompressed_bytes": 27316224,
+        "raw_climbs": 60550,
+        "raw_stats": 62476
+      },
+      "placements": {
+        "count": 690,
+        "catalog_count": 690,
+        "pid_min": 304,
+        "pid_max": 1491,
+        "product_size_id": 10,
+        "role_ids_used": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "role_map": {
+          "5": "start",
+          "6": "middle",
+          "7": "finish",
+          "8": "foot"
+        },
+        "role_families": {
+          "5": 0,
+          "6": 1,
+          "7": 2,
+          "8": 3
+        },
+        "set_ids_used": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "set_names": {
+          "12": "Wood",
+          "13": "Plastic",
+          "14": "Wood Expansion",
+          "15": "Plastic Expansion"
+        },
+        "token_set_feature_unique_values": [
+          0
+        ],
+        "pid_offset": 0,
+        "frame_pids_distinct": 658,
+        "frame_pids_matching_catalog_direct": 657,
+        "stale_frame_pids": [
+          999
+        ],
+        "catalog_placements_unused_in_frames": [
+          1304,
+          1306,
+          1319,
+          1320,
+          1321,
+          1329,
+          1333,
+          1337,
+          1338,
+          1339,
+          1359,
+          1365,
+          1366,
+          1367,
+          1371,
+          1373,
+          1374,
+          1375,
+          1378,
+          1382,
+          1383,
+          1386,
+          1387,
+          1402,
+          1410,
+          1411,
+          1424,
+          1437,
+          1439,
+          1462,
+          1463,
+          1477,
+          1489
+        ],
+        "max_coord_residual_vs_catalog": 0.0,
+        "max_token_placement_index_residual": 0.0,
+        "note": "Frame placement ids match catalog board_placements ids directly (pid-offset 0). One stale frame pid 999 not in catalog; 1 listed climbs dropped at frame parsing; 33 catalog placements never referenced by frames."
+      },
+      "dataset": {
+        "raw_climbs": 60550,
+        "raw_stats": 62476,
+        "listed_climbs": 55583,
+        "frame_parse_failed_climbs": 1,
+        "cleaned_climbs": 55557,
+        "samples": 60082,
+        "usable": 17602,
+        "usable_splits": {
+          "train": 14135,
+          "val": 1764,
+          "test": 1703
+        },
+        "all_samples_splits": {
+          "train": 48153,
+          "val": 5978,
+          "test": 5951
+        },
+        "cleaned_climbs_splits": {
+          "train": 44462,
+          "test": 5553,
+          "val": 5542
+        },
+        "grade_id_min": 10,
+        "grade_id_max": 31,
+        "grade_ids_present": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "grade_names_at_ends": [
+          "V0",
+          "V14"
+        ],
+        "angles": {
+          "0": 102,
+          "5": 67,
+          "10": 211,
+          "15": 410,
+          "20": 903,
+          "25": 982,
+          "30": 1667,
+          "35": 1357,
+          "40": 7204,
+          "45": 3173,
+          "50": 1057,
+          "55": 257,
+          "60": 155,
+          "65": 57
+        },
+        "samples_parquet_rows": 60082,
+        "label_valid_samples": 60082
+      },
+      "images": {
+        "directory": "data/cross/tension_images/product_sizes_layouts_sets",
+        "product_size_id": 10,
+        "edges": [
+          -92,
+          92,
+          0,
+          144
+        ],
+        "canvas": [
+          1461,
+          1144
+        ],
+        "layers": {
+          "12": "product_sizes_layouts_sets/37.png",
+          "13": "product_sizes_layouts_sets/38.png",
+          "14": "product_sizes_layouts_sets/41.png",
+          "15": "product_sizes_layouts_sets/42.png"
+        },
+        "set_layer_names": {
+          "12": "Wood: 37.png",
+          "13": "Plastic: 38.png",
+          "14": "Wood Expansion: 41.png",
+          "15": "Plastic Expansion: 42.png"
+        },
+        "alignment": {
+          "centre_alpha_hit_rate": 0.8405797101449275,
+          "centre_alpha_hit_count": 580,
+          "n_placements": 690,
+          "disk_r10_alpha_coverage_mean": 0.980409637452567,
+          "disk_r10_foreground_hit_rate": 1.0,
+          "note": "Exact placement centre falls in the small transparent mounting-hole cutout of TB2 hold art; foreground surrounds every centre (disk r10 coverage ~0.96-0.98, hit rate 1.000)."
+        },
+        "alpha_coverage_before_clean": 0.4180577571457327,
+        "cleanup": {
+          "single_chosen_alpha_component": true,
+          "fallback_patches": 0,
+          "multi_seed_patches": 3,
+          "removed_px_mean": 2770.4565217391305,
+          "removed_px_total": 1911615,
+          "kept_area_mean": 1082.363768115942,
+          "kept_area_frac": 0.11744398525563608
+        },
+        "patches_file": "data/cross/tension10/processed/hold_patches96_clean.npz",
+        "patches_shape": [
+          690,
+          96,
+          96,
+          3
+        ],
+        "patches_dtype": "uint8",
+        "placement_ids_match_placements_csv": true,
+        "patch_sheet": "scratch/tension10_patch_sheet.png"
+      },
+      "vision": {
+        "model": "facebook/dinov2-small",
+        "input_size": 112,
+        "feature": "CLS token",
+        "dim": 384,
+        "file": "data/cross/tension10/processed/vision_dino.npy",
+        "shape": [
+          690,
+          384
+        ],
+        "dtype": "float32",
+        "norm_mean": 45.518,
+        "n_nan": 0,
+        "aligned_with_placements": true
+      }
+    },
+    "11": {
+      "layout": 11,
+      "snapshot": {
+        "path": "data/cross/tension11.db",
+        "bytes": 17534976,
+        "manifest_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/tension/11/2026-12-16T02-23-15-964Z.db",
+        "manifest_key": "board-snapshots/v1-gzip/tension/11/2026-12-16T02-23-15-964Z.db",
+        "built_at": "2026-12-16T02:23:15.964Z",
+        "compressed_bytes": 6473718,
+        "uncompressed_bytes": 17534976,
+        "raw_climbs": 37255,
+        "raw_stats": 44376
+      },
+      "placements": {
+        "count": 690,
+        "catalog_count": 690,
+        "pid_min": 802,
+        "pid_max": 1683,
+        "product_size_id": 10,
+        "role_ids_used": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "role_map": {
+          "5": "start",
+          "6": "middle",
+          "7": "finish",
+          "8": "foot"
+        },
+        "role_families": {
+          "5": 0,
+          "6": 1,
+          "7": 2,
+          "8": 3
+        },
+        "set_ids_used": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "set_names": {
+          "12": "Wood",
+          "13": "Plastic",
+          "14": "Wood Expansion",
+          "15": "Plastic Expansion"
+        },
+        "token_set_feature_unique_values": [
+          0
+        ],
+        "pid_offset": 0,
+        "frame_pids_distinct": 638,
+        "frame_pids_matching_catalog_direct": 638,
+        "stale_frame_pids": [],
+        "catalog_placements_unused_in_frames": [
+          1495,
+          1502,
+          1503,
+          1504,
+          1506,
+          1511,
+          1514,
+          1517,
+          1520,
+          1522,
+          1526,
+          1528,
+          1531,
+          1535,
+          1537,
+          1538,
+          1542,
+          1544,
+          1547,
+          1548,
+          1549,
+          1550,
+          1552,
+          1553,
+          1556,
+          1565,
+          1567,
+          1568,
+          1574,
+          1577,
+          1578,
+          1589,
+          1594,
+          1597,
+          1600,
+          1601,
+          1606,
+          1607,
+          1610,
+          1617,
+          1618,
+          1625,
+          1626,
+          1627,
+          1644,
+          1649,
+          1652,
+          1660,
+          1669,
+          1670,
+          1671,
+          1672
+        ],
+        "max_coord_residual_vs_catalog": 0.0,
+        "max_token_placement_index_residual": 0.0,
+        "note": "Frame placement ids match catalog board_placements ids directly (pid-offset 0). 0 listed climbs dropped at frame parsing; 52 catalog placements never referenced by frames."
+      },
+      "dataset": {
+        "raw_climbs": 37255,
+        "raw_stats": 44376,
+        "listed_climbs": 34248,
+        "frame_parse_failed_climbs": 0,
+        "cleaned_climbs": 34246,
+        "samples": 42965,
+        "usable": 13837,
+        "usable_splits": {
+          "train": 11166,
+          "val": 1315,
+          "test": 1356
+        },
+        "all_samples_splits": {
+          "train": 34393,
+          "test": 4307,
+          "val": 4265
+        },
+        "cleaned_climbs_splits": {
+          "train": 27405,
+          "val": 3423,
+          "test": 3418
+        },
+        "grade_id_min": 10,
+        "grade_id_max": 32,
+        "grade_ids_present": [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32
+        ],
+        "grade_names_at_ends": [
+          "V0",
+          "V15"
+        ],
+        "angles": {
+          "0": 71,
+          "5": 29,
+          "10": 215,
+          "15": 271,
+          "20": 593,
+          "25": 842,
+          "30": 1437,
+          "35": 927,
+          "40": 5254,
+          "45": 2394,
+          "50": 1328,
+          "55": 241,
+          "60": 189,
+          "65": 46
+        },
+        "samples_parquet_rows": 42965,
+        "label_valid_samples": 42965
+      },
+      "images": {
+        "directory": "data/cross/tension_images/product_sizes_layouts_sets",
+        "product_size_id": 10,
+        "edges": [
+          -92,
+          92,
+          0,
+          144
+        ],
+        "canvas": [
+          1461,
+          1144
+        ],
+        "layers": {
+          "12": "product_sizes_layouts_sets/39.png",
+          "13": "product_sizes_layouts_sets/40.png",
+          "14": "product_sizes_layouts_sets/43.png",
+          "15": "product_sizes_layouts_sets/44.png"
+        },
+        "set_layer_names": {
+          "12": "Wood: 39.png",
+          "13": "Plastic: 40.png",
+          "14": "Wood Expansion: 43.png",
+          "15": "Plastic Expansion: 44.png"
+        },
+        "alignment": {
+          "centre_alpha_hit_rate": 0.8855072463768116,
+          "centre_alpha_hit_count": 611,
+          "n_placements": 690,
+          "disk_r10_alpha_coverage_mean": 0.9637498285557535,
+          "disk_r10_foreground_hit_rate": 1.0,
+          "note": "Exact placement centre falls in the small transparent mounting-hole cutout of TB2 hold art; foreground surrounds every centre (disk r10 coverage ~0.96-0.98, hit rate 1.000)."
+        },
+        "alpha_coverage_before_clean": 0.40777365765901774,
+        "cleanup": {
+          "single_chosen_alpha_component": true,
+          "fallback_patches": 0,
+          "multi_seed_patches": 7,
+          "removed_px_mean": 2689.3695652173915,
+          "removed_px_total": 1855665,
+          "kept_area_mean": 1068.672463768116,
+          "kept_area_frac": 0.11595838365539451
+        },
+        "patches_file": "data/cross/tension11/processed/hold_patches96_clean.npz",
+        "patches_shape": [
+          690,
+          96,
+          96,
+          3
+        ],
+        "patches_dtype": "uint8",
+        "placement_ids_match_placements_csv": true,
+        "patch_sheet": "scratch/tension11_patch_sheet.png"
+      },
+      "vision": {
+        "model": "facebook/dinov2-small",
+        "input_size": 112,
+        "feature": "CLS token",
+        "dim": 384,
+        "file": "data/cross/tension11/processed/vision_dino.npy",
+        "shape": [
+          690,
+          384
+        ],
+        "dtype": "float32",
+        "norm_mean": 45.482,
+        "n_nan": 0,
+        "aligned_with_placements": true
+      }
+    }
+  }
+}

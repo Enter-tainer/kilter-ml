@@ -1,0 +1,785 @@
+{
+  "decoy": {
+    "chosen_layout": {
+      "layout_id": 2,
+      "why": "Two layouts: 2 'Dungeon Trainer' (458 placements) vs 1 'Dots' (458 placements). Layout 2 has 9576 raw climbs / 8937 listed -> 8916 cleaned climbs and 3066 usable samples; layout 1 has only 121 raw -> 105 cleaned and 0 usable (verified by building it separately). Layout 2 product_size 1 ('12 x 12', edges -68..68 / 0..144) has image layers for all 19 needed sets (sets 2..20) and covers all placements; chosen layout 2.",
+      "snapshot_path": "data/cross/decoy2.db",
+      "snapshot_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/decoy/2/2026-12-15T07-22-11-053Z.db",
+      "pid_offset": 0,
+      "pid_offset_check": "offset 0 matches all frame pids to catalog board_placements ids; offsets 1000/2000/... match 0; coordinate scale 1.0 (holes and product_size edges share inch units, no --x-scale/--y-scale needed)"
+    },
+    "dataset": {
+      "raw_climbs": 9576,
+      "listed_climbs": 8937,
+      "clean_climbs": 8916,
+      "samples": 11338,
+      "usable": 3066,
+      "usable_splits": {
+        "train": 2439,
+        "val": 336,
+        "test": 291
+      },
+      "climbs_splits": {
+        "train": 7135,
+        "val": 891,
+        "test": 890
+      },
+      "usable_grade_id_range": [
+        10,
+        30
+      ],
+      "usable_v_grade_range": [
+        "V0",
+        "V13"
+      ],
+      "usable_grade_dist": {
+        "10": 35,
+        "11": 95,
+        "12": 76,
+        "13": 157,
+        "14": 175,
+        "15": 315,
+        "16": 340,
+        "17": 233,
+        "18": 297,
+        "19": 171,
+        "20": 242,
+        "21": 170,
+        "22": 232,
+        "23": 247,
+        "24": 121,
+        "25": 70,
+        "26": 51,
+        "27": 27,
+        "28": 8,
+        "29": 3,
+        "30": 1
+      },
+      "angles_usable": {
+        "0": 57,
+        "5": 9,
+        "10": 111,
+        "15": 57,
+        "20": 305,
+        "25": 82,
+        "30": 380,
+        "35": 122,
+        "40": 1248,
+        "45": 583,
+        "50": 95,
+        "55": 4,
+        "60": 13
+      },
+      "angle_range": [
+        0.0,
+        65.0
+      ],
+      "n_placements": 458,
+      "n_tokens": 94046,
+      "n_token_arrays": {
+        "offsets": [
+          8917
+        ],
+        "placement": [
+          94046
+        ],
+        "role": [
+          94046
+        ],
+        "set_id": [
+          94046
+        ],
+        "x_in": [
+          94046
+        ],
+        "y_in": [
+          94046
+        ]
+      },
+      "token_feats_shape": [
+        94046,
+        6
+      ],
+      "climb_feats_shape": [
+        8916,
+        6
+      ],
+      "files": [
+        "build_log.json",
+        "climb_feats.npy",
+        "climbs.parquet",
+        "difficulty_grades.csv",
+        "hold_patches96.npz",
+        "hold_patches96_clean.npz",
+        "placements.csv",
+        "samples.parquet",
+        "token_feats.npy",
+        "tokens.npz",
+        "vision_dino.npy"
+      ]
+    },
+    "images": {
+      "catalog_rows": 46,
+      "catalog_unique_files": 46,
+      "downloaded": 46,
+      "missing": [],
+      "layers_used": [
+        {
+          "set_id": 2,
+          "image_filename": "product_sizes_layouts_sets/4.png",
+          "opaque_frac": 0.0551
+        },
+        {
+          "set_id": 3,
+          "image_filename": "product_sizes_layouts_sets/5.png",
+          "opaque_frac": 0.0069
+        },
+        {
+          "set_id": 4,
+          "image_filename": "product_sizes_layouts_sets/6.png",
+          "opaque_frac": 0.0085
+        },
+        {
+          "set_id": 5,
+          "image_filename": "product_sizes_layouts_sets/7.png",
+          "opaque_frac": 0.0229
+        },
+        {
+          "set_id": 6,
+          "image_filename": "product_sizes_layouts_sets/8.png",
+          "opaque_frac": 0.0261
+        },
+        {
+          "set_id": 7,
+          "image_filename": "product_sizes_layouts_sets/9.png",
+          "opaque_frac": 0.0241
+        },
+        {
+          "set_id": 8,
+          "image_filename": "product_sizes_layouts_sets/10.png",
+          "opaque_frac": 0.0092
+        },
+        {
+          "set_id": 9,
+          "image_filename": "product_sizes_layouts_sets/11.png",
+          "opaque_frac": 0.0245
+        },
+        {
+          "set_id": 10,
+          "image_filename": "product_sizes_layouts_sets/12.png",
+          "opaque_frac": 0.01
+        },
+        {
+          "set_id": 11,
+          "image_filename": "product_sizes_layouts_sets/13-2.png",
+          "opaque_frac": 0.0115
+        },
+        {
+          "set_id": 12,
+          "image_filename": "product_sizes_layouts_sets/12x12_lime.png",
+          "opaque_frac": 0.0139
+        },
+        {
+          "set_id": 13,
+          "image_filename": "product_sizes_layouts_sets/12x12_lime_foot.png",
+          "opaque_frac": 0.0038
+        },
+        {
+          "set_id": 14,
+          "image_filename": "product_sizes_layouts_sets/12x12_lime_foot_12x12.png",
+          "opaque_frac": 0.0039
+        },
+        {
+          "set_id": 15,
+          "image_filename": "product_sizes_layouts_sets/12x12_foundation_12x12.png",
+          "opaque_frac": 0.0385
+        },
+        {
+          "set_id": 16,
+          "image_filename": "product_sizes_layouts_sets/12x12_pacos_12x12.png",
+          "opaque_frac": 0.0255
+        },
+        {
+          "set_id": 17,
+          "image_filename": "product_sizes_layouts_sets/12x12_rollies_12x12.png",
+          "opaque_frac": 0.025
+        },
+        {
+          "set_id": 18,
+          "image_filename": "product_sizes_layouts_sets/12x12_sams_12x12.png",
+          "opaque_frac": 0.0116
+        },
+        {
+          "set_id": 19,
+          "image_filename": "product_sizes_layouts_sets/12x12_schist_12x12.png",
+          "opaque_frac": 0.01
+        },
+        {
+          "set_id": 20,
+          "image_filename": "product_sizes_layouts_sets/12x12_foundation_feet_12x12.png",
+          "opaque_frac": 0.0087
+        }
+      ],
+      "image_size": [
+        1080,
+        1144
+      ],
+      "product_size_id": 1,
+      "product_edges": {
+        "left": -68.0,
+        "right": 68.0,
+        "bottom": 0.0,
+        "top": 144.0
+      }
+    },
+    "alignment": {
+      "centre_hit_exact_alpha_gt_0_1": 0.8734,
+      "centre_hit_within_r4": 1.0,
+      "mean_centre_alpha": 0.7827,
+      "clean_component_fallback_count": 0,
+      "empty_seed_count": 0
+    },
+    "patches": {
+      "shape": [
+        458,
+        96,
+        96,
+        3
+      ],
+      "placement_id_order": "ascending placement_id, matches placements.csv and token placement index",
+      "mean_kept_fraction": 0.1017,
+      "mean_kept_pixels": 937.6,
+      "sheet": "scratch/decoy_patch_sheet.png"
+    },
+    "features": {
+      "path": "data/cross/decoy/processed/vision_dino.npy",
+      "shape": [
+        458,
+        384
+      ],
+      "norm_mean": 45.85,
+      "std_mean": 1.3552,
+      "all_finite": true
+    }
+  },
+  "grasshopper": {
+    "chosen_layout": {
+      "layout_id": 1,
+      "why": "Only layout 1 'Grasshopper 2020' (466 placements, 24577 raw climbs). Product_size 4 ('GrandMaster 12 x 12 with Tweeners'; edges -68..68 / 0..144) is the only size whose image rows cover all 6 sets used by placements (1..6, 6 files); product_size 1 lacks sets 4-6. Chosen layout 1 / size 4.",
+      "snapshot_path": "data/cross/grasshopper1.db",
+      "snapshot_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/grasshopper/1/2026-12-15T07-22-11-053Z.db",
+      "pid_offset": 0,
+      "pid_offset_check": "offset 0 matches all frame pids to catalog board_placements ids; offsets 1000/2000/... match 0; coordinate scale 1.0 (holes and product_size edges share inch units, no --x-scale/--y-scale needed)"
+    },
+    "dataset": {
+      "raw_climbs": 24577,
+      "listed_climbs": 22840,
+      "clean_climbs": 22808,
+      "samples": 29960,
+      "usable": 7055,
+      "usable_splits": {
+        "train": 5702,
+        "val": 667,
+        "test": 686
+      },
+      "climbs_splits": {
+        "train": 18247,
+        "test": 2281,
+        "val": 2280
+      },
+      "usable_grade_id_range": [
+        10,
+        28
+      ],
+      "usable_v_grade_range": [
+        "V0",
+        "V11"
+      ],
+      "usable_grade_dist": {
+        "10": 179,
+        "11": 505,
+        "12": 391,
+        "13": 541,
+        "14": 666,
+        "15": 797,
+        "16": 810,
+        "17": 584,
+        "18": 647,
+        "19": 384,
+        "20": 493,
+        "21": 275,
+        "22": 338,
+        "23": 240,
+        "24": 120,
+        "25": 41,
+        "26": 32,
+        "27": 10,
+        "28": 2
+      },
+      "angles_usable": {
+        "0": 14,
+        "5": 40,
+        "10": 549,
+        "15": 678,
+        "20": 977,
+        "25": 1043,
+        "30": 1499,
+        "35": 622,
+        "40": 1118,
+        "45": 262,
+        "50": 146,
+        "55": 34,
+        "60": 73
+      },
+      "angle_range": [
+        -5.0,
+        60.0
+      ],
+      "n_placements": 466,
+      "n_tokens": 247452,
+      "n_token_arrays": {
+        "offsets": [
+          22809
+        ],
+        "placement": [
+          247452
+        ],
+        "role": [
+          247452
+        ],
+        "set_id": [
+          247452
+        ],
+        "x_in": [
+          247452
+        ],
+        "y_in": [
+          247452
+        ]
+      },
+      "token_feats_shape": [
+        247452,
+        6
+      ],
+      "climb_feats_shape": [
+        22808,
+        6
+      ],
+      "files": [
+        "build_log.json",
+        "climb_feats.npy",
+        "climbs.parquet",
+        "difficulty_grades.csv",
+        "hold_patches96.npz",
+        "hold_patches96_clean.npz",
+        "placements.csv",
+        "samples.parquet",
+        "token_feats.npy",
+        "tokens.npz",
+        "vision_dino.npy"
+      ]
+    },
+    "images": {
+      "catalog_rows": 25,
+      "catalog_unique_files": 16,
+      "downloaded": 16,
+      "missing": [],
+      "layers_used": [
+        {
+          "set_id": 1,
+          "image_filename": "product_sizes_layouts_sets/1_v3.png",
+          "opaque_frac": 0.0167
+        },
+        {
+          "set_id": 2,
+          "image_filename": "product_sizes_layouts_sets/12x12-2020-flow.png",
+          "opaque_frac": 0.0181
+        },
+        {
+          "set_id": 3,
+          "image_filename": "product_sizes_layouts_sets/3_v3.png",
+          "opaque_frac": 0.083
+        },
+        {
+          "set_id": 4,
+          "image_filename": "product_sizes_layouts_sets/13_v2.png",
+          "opaque_frac": 0.0162
+        },
+        {
+          "set_id": 5,
+          "image_filename": "product_sizes_layouts_sets/14.png",
+          "opaque_frac": 0.1333
+        },
+        {
+          "set_id": 6,
+          "image_filename": "product_sizes_layouts_sets/12x12-2020-tweeners-v2.png",
+          "opaque_frac": 0.0712
+        }
+      ],
+      "image_size": [
+        1080,
+        1144
+      ],
+      "product_size_id": 4,
+      "product_edges": {
+        "left": -68.0,
+        "right": 68.0,
+        "bottom": 0.0,
+        "top": 144.0
+      }
+    },
+    "alignment": {
+      "centre_hit_exact_alpha_gt_0_1": 0.9592,
+      "centre_hit_within_r4": 1.0,
+      "mean_centre_alpha": 0.9409,
+      "clean_component_fallback_count": 0,
+      "empty_seed_count": 0
+    },
+    "patches": {
+      "shape": [
+        466,
+        96,
+        96,
+        3
+      ],
+      "placement_id_order": "ascending placement_id, matches placements.csv and token placement index",
+      "mean_kept_fraction": 0.1051,
+      "mean_kept_pixels": 968.5,
+      "sheet": "scratch/grasshopper_patch_sheet.png"
+    },
+    "features": {
+      "path": "data/cross/grasshopper/processed/vision_dino.npy",
+      "shape": [
+        466,
+        384
+      ],
+      "norm_mean": 45.651,
+      "std_mean": 1.2591,
+      "all_finite": true
+    }
+  },
+  "soill": {
+    "chosen_layout": {
+      "layout_id": 1,
+      "why": "Only layout 1 'Summer 2024' (340 placements, 2451 raw climbs). Product_size 2 ('12 x 12', edges -72..72 / -16..144, image 2-v2.png) covers all placement coords; product_size 1 ('8 x 12', edges -48..48) does not cover x up to +-64. Chosen layout 1 / size 2.",
+      "snapshot_path": "data/cross/soill1.db",
+      "snapshot_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/soill/1/2026-12-15T07-22-11-053Z.db",
+      "pid_offset": 0,
+      "pid_offset_check": "offset 0 matches all frame pids to catalog board_placements ids; offsets 1000/2000/... match 0; coordinate scale 1.0 (holes and product_size edges share inch units, no --x-scale/--y-scale needed)"
+    },
+    "dataset": {
+      "raw_climbs": 2451,
+      "listed_climbs": 2276,
+      "clean_climbs": 2276,
+      "samples": 2154,
+      "usable": 445,
+      "usable_splits": {
+        "train": 334,
+        "val": 36,
+        "test": 75
+      },
+      "climbs_splits": {
+        "train": 1821,
+        "val": 228,
+        "test": 227
+      },
+      "usable_grade_id_range": [
+        10,
+        24
+      ],
+      "usable_v_grade_range": [
+        "V0",
+        "V8"
+      ],
+      "usable_grade_dist": {
+        "10": 6,
+        "11": 26,
+        "12": 24,
+        "13": 34,
+        "14": 48,
+        "15": 51,
+        "16": 94,
+        "17": 45,
+        "18": 61,
+        "19": 15,
+        "20": 24,
+        "21": 10,
+        "22": 5,
+        "23": 1,
+        "24": 1
+      },
+      "angles_usable": {
+        "0": 3,
+        "10": 12,
+        "15": 21,
+        "20": 44,
+        "25": 55,
+        "30": 164,
+        "35": 52,
+        "40": 73,
+        "45": 10,
+        "50": 6,
+        "55": 3,
+        "70": 2
+      },
+      "angle_range": [
+        0.0,
+        70.0
+      ],
+      "n_placements": 340,
+      "n_tokens": 35915,
+      "n_token_arrays": {
+        "offsets": [
+          2277
+        ],
+        "placement": [
+          35915
+        ],
+        "role": [
+          35915
+        ],
+        "set_id": [
+          35915
+        ],
+        "x_in": [
+          35915
+        ],
+        "y_in": [
+          35915
+        ]
+      },
+      "token_feats_shape": [
+        35915,
+        6
+      ],
+      "climb_feats_shape": [
+        2276,
+        6
+      ],
+      "files": [
+        "build_log.json",
+        "climb_feats.npy",
+        "climbs.parquet",
+        "difficulty_grades.csv",
+        "hold_patches96.npz",
+        "hold_patches96_clean.npz",
+        "placements.csv",
+        "samples.parquet",
+        "token_feats.npy",
+        "tokens.npz",
+        "vision_dino.npy"
+      ]
+    },
+    "images": {
+      "catalog_rows": 2,
+      "catalog_unique_files": 2,
+      "downloaded": 2,
+      "missing": [],
+      "layers_used": [
+        {
+          "set_id": 1,
+          "image_filename": "product_sizes_layouts_sets/2-v2.png",
+          "opaque_frac": 0.275
+        }
+      ],
+      "image_size": [
+        1080,
+        1200
+      ],
+      "product_size_id": 2,
+      "product_edges": {
+        "left": -72.0,
+        "right": 72.0,
+        "bottom": -16.0,
+        "top": 144.0
+      }
+    },
+    "alignment": {
+      "centre_hit_exact_alpha_gt_0_1": 1.0,
+      "centre_hit_within_r4": 1.0,
+      "mean_centre_alpha": 1.0,
+      "clean_component_fallback_count": 0,
+      "empty_seed_count": 0
+    },
+    "patches": {
+      "shape": [
+        340,
+        96,
+        96,
+        3
+      ],
+      "placement_id_order": "ascending placement_id, matches placements.csv and token placement index",
+      "mean_kept_fraction": 0.1122,
+      "mean_kept_pixels": 1034.4,
+      "sheet": "scratch/soill_patch_sheet.png"
+    },
+    "features": {
+      "path": "data/cross/soill/processed/vision_dino.npy",
+      "shape": [
+        340,
+        384
+      ],
+      "norm_mean": 45.937,
+      "std_mean": 0.7912,
+      "all_finite": true
+    }
+  },
+  "touchstone": {
+    "chosen_layout": {
+      "layout_id": 1,
+      "why": "Only layout 1 'Winter 2020' (648 placements, 1528 raw climbs). Only product_size 1 ('Full Size', edges -72..72 / -12..144, image 1-v4.png) exists; it covers all placement coords. Chosen layout 1 / size 1.",
+      "snapshot_path": "data/cross/touchstone1.db",
+      "snapshot_url": "https://snapshots.boardsesh.com/board-snapshots/v1-gzip/touchstone/1/2026-12-15T07-22-11-053Z.db",
+      "pid_offset": 0,
+      "pid_offset_check": "offset 0 matches all frame pids to catalog board_placements ids; offsets 1000/2000/... match 0; coordinate scale 1.0 (holes and product_size edges share inch units, no --x-scale/--y-scale needed)"
+    },
+    "dataset": {
+      "raw_climbs": 1528,
+      "listed_climbs": 1353,
+      "clean_climbs": 1353,
+      "samples": 1101,
+      "usable": 344,
+      "usable_splits": {
+        "train": 268,
+        "val": 43,
+        "test": 33
+      },
+      "climbs_splits": {
+        "train": 1083,
+        "test": 135,
+        "val": 135
+      },
+      "usable_grade_id_range": [
+        10,
+        26
+      ],
+      "usable_v_grade_range": [
+        "V0",
+        "V9"
+      ],
+      "usable_grade_dist": {
+        "10": 5,
+        "11": 31,
+        "12": 21,
+        "13": 35,
+        "14": 24,
+        "15": 36,
+        "16": 40,
+        "17": 31,
+        "18": 34,
+        "19": 15,
+        "20": 18,
+        "21": 15,
+        "22": 15,
+        "23": 17,
+        "24": 5,
+        "25": 1,
+        "26": 1
+      },
+      "angles_usable": {
+        "35": 343,
+        "40": 1
+      },
+      "angle_range": [
+        35.0,
+        40.0
+      ],
+      "n_placements": 648,
+      "n_tokens": 17804,
+      "n_token_arrays": {
+        "offsets": [
+          1354
+        ],
+        "placement": [
+          17804
+        ],
+        "role": [
+          17804
+        ],
+        "set_id": [
+          17804
+        ],
+        "x_in": [
+          17804
+        ],
+        "y_in": [
+          17804
+        ]
+      },
+      "token_feats_shape": [
+        17804,
+        6
+      ],
+      "climb_feats_shape": [
+        1353,
+        6
+      ],
+      "files": [
+        "build_log.json",
+        "climb_feats.npy",
+        "climbs.parquet",
+        "difficulty_grades.csv",
+        "hold_patches96.npz",
+        "hold_patches96_clean.npz",
+        "placements.csv",
+        "samples.parquet",
+        "token_feats.npy",
+        "tokens.npz",
+        "vision_dino.npy"
+      ]
+    },
+    "images": {
+      "catalog_rows": 1,
+      "catalog_unique_files": 1,
+      "downloaded": 1,
+      "missing": [],
+      "layers_used": [
+        {
+          "set_id": 1,
+          "image_filename": "product_sizes_layouts_sets/1-v4.png",
+          "opaque_frac": 0.4235
+        }
+      ],
+      "image_size": [
+        1080,
+        1170
+      ],
+      "product_size_id": 1,
+      "product_edges": {
+        "left": -72.0,
+        "right": 72.0,
+        "bottom": -12.0,
+        "top": 144.0
+      }
+    },
+    "alignment": {
+      "centre_hit_exact_alpha_gt_0_1": 1.0,
+      "centre_hit_within_r4": 1.0,
+      "mean_centre_alpha": 1.0,
+      "clean_component_fallback_count": 0,
+      "empty_seed_count": 0
+    },
+    "patches": {
+      "shape": [
+        648,
+        96,
+        96,
+        3
+      ],
+      "placement_id_order": "ascending placement_id, matches placements.csv and token placement index",
+      "mean_kept_fraction": 0.1358,
+      "mean_kept_pixels": 1251.4,
+      "sheet": "scratch/touchstone_patch_sheet.png"
+    },
+    "features": {
+      "path": "data/cross/touchstone/processed/vision_dino.npy",
+      "shape": [
+        648,
+        384
+      ],
+      "norm_mean": 46.188,
+      "std_mean": 1.1004,
+      "all_finite": true
+    }
+  }
+}

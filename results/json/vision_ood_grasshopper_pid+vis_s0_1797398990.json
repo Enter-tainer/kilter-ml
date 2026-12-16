@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_grasshopper_pid+vis",
+ "data_dir": "../data/cross/grasshopper/processed",
+ "mode": "pid+vis",
+ "unseen": 19,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6584919691085815,
+ "test_seen_mae": 1.5613412857055664,
+ "test_seen_n": 406,
+ "test_ood_mae": 1.4375392198562622,
+ "test_ood_exact_v": 0.475,
+ "test_ood_within1_v": 0.8464285714285714,
+ "test_ood_n": 280,
+ "sec": 5.8
+}

@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_decoy_pid_ms300",
+ "data_dir": "../data/cross/decoy/processed",
+ "mode": "pid",
+ "unseen": 18,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.794365406036377,
+ "test_seen_mae": 1.7591989040374756,
+ "test_seen_n": 170,
+ "test_ood_mae": 1.981276035308838,
+ "test_ood_exact_v": 0.33884297520661155,
+ "test_ood_within1_v": 0.6115702479338843,
+ "test_ood_n": 121,
+ "sec": 12.7
+}

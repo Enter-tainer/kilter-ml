@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_touchstone_vis_ms300",
+ "data_dir": "../data/cross/touchstone/processed",
+ "mode": "vis",
+ "unseen": 26,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.8977776765823364,
+ "test_seen_mae": 2.9929299354553223,
+ "test_seen_n": 19,
+ "test_ood_mae": 2.2710301876068115,
+ "test_ood_exact_v": 0.21428571428571427,
+ "test_ood_within1_v": 0.6428571428571429,
+ "test_ood_n": 14,
+ "sec": 6.8
+}

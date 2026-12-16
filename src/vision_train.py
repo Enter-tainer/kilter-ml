@@ -34,10 +34,12 @@ def evaluate(model, loader, device, ce_w=0.3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--mode', default='pid', choices=['pid', 'pid+vis', 'vis', 'full_pid', 'full_pid+vis'])
-    ap.add_argument('--feats', default=str(TDIR / 'vision_dino.npy'))
-    ap.add_argument('--unseen', type=int, default=12)
+    ap.add_argument('--data-dir', default=str(TDIR))
+    ap.add_argument('--feats', default='')
+    ap.add_argument('--unseen', type=int, default=-1, help='#held-out placements (-1 = max(4, round(0.04*N)))')
     ap.add_argument('--unseen-seed', type=int, default=0)
     ap.add_argument('--epochs', type=int, default=15); ap.add_argument('--seed', type=int, default=0)
+    ap.add_argument('--min-steps', type=int, default=300, help='raise epochs so small datasets get at least this many optimizer steps (0=off)')
     ap.add_argument('--dim', type=int, default=128); ap.add_argument('--layers', type=int, default=4)
     ap.add_argument('--batch', type=int, default=512); ap.add_argument('--lr', type=float, default=5e-4)
     ap.add_argument('--tag', default='')
@@ -47,6 +49,12 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     torch.backends.cuda.matmul.allow_tf32 = True
 
+    tdir = Path(args.data_dir)
+    if not args.feats:
+        args.feats = str(tdir / 'vision_dino.npy')
+    n_places = len(pd.read_csv(tdir / 'placements.csv'))
+    if args.unseen < 0:
+        args.unseen = max(4, int(round(0.04 * n_places)))
     full = args.mode.startswith('full_')
     use_ids = args.mode in ('pid', 'pid+vis', 'full_pid', 'full_pid+vis')
     use_vis = 'vis' in args.mode
@@ -54,9 +62,9 @@ def main():
     feats = (feats - feats.mean(0, keepdims=True)) / (feats.std(0, keepdims=True) + 1e-5)
     vt = torch.from_numpy(feats)
 
-    ds = {s: KilterDataset(s, 5, 'sqrtlog', data_dir=str(TDIR)) for s in ('train', 'val', 'test')}
+    ds = {s: KilterDataset(s, 5, 'sqrtlog', data_dir=str(tdir)) for s in ('train', 'val', 'test')}
     rng = np.random.default_rng(args.unseen_seed)
-    unseen = rng.choice(303, args.unseen, replace=False)
+    unseen = rng.choice(n_places, args.unseen, replace=False)
     tok_off, tok_pid = ds['train'].off, ds['train'].pid
     mark = np.isin(tok_pid, unseen).astype(np.int32)
     has = np.add.reduceat(mark, tok_off[:-1]) > 0  # per climb
@@ -89,14 +97,18 @@ def main():
             model.pid_emb.weight[torch.from_numpy(unseen.astype(np.int64)).to(device)] = 0.0
     n_params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
-    total_steps = args.epochs * len(dl_tr); warm = int(0.05 * total_steps)
+    spe_ = max(1, len(dl_tr))
+    epochs = args.epochs
+    if args.min_steps > 0:
+        epochs = max(epochs, (args.min_steps + spe_ - 1) // spe_)
+    total_steps = epochs * spe_; warm = int(0.05 * total_steps)
     def lr_at(step):
         if step < warm: return step / max(1, warm)
         t = (step - warm) / max(1, total_steps - warm)
         return 0.5 * (1 + np.cos(np.pi * t))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_at)
     best = 1e9; best_state = None; t0 = time.time()
-    for ep in range(1, args.epochs + 1):
+    for ep in range(1, epochs + 1):
         model.train()
         for b in dl_tr:
             b = {k: v.to(device, non_blocking=True) for k, v in b.items()}
@@ -114,13 +126,13 @@ def main():
     if full:
         tm = evaluate(model, dl_te, device)
         line = f"[{tag} s{args.seed}] val {best:.4f} TEST mae {tm['mae']:.4f} exactV {tm['exact_v']:.4f} ±1V {tm['within1_v']:.4f} params {n_params/1e6:.2f}M {sec:.0f}s"
-        row = dict(tag=tag, mode=args.mode, unseen=0, seed=args.seed, val_mae=best, test_mae=tm['mae'],
+        row = dict(tag=tag, data_dir=str(tdir), mode=args.mode, unseen=0, seed=args.seed, val_mae=best, test_mae=tm['mae'],
                    test_exact_v=tm['exact_v'], test_within1_v=tm['within1_v'], n_test=tm['n'], sec=round(sec, 1))
     else:
         ts = evaluate(model, dl_te['seen'], device); to = evaluate(model, dl_te['ood'], device)
         line = (f"[{tag} s{args.seed}] val {best:.4f} | SEEN mae {ts['mae']:.4f} (n={ts['n']}) | OOD mae {to['mae']:.4f} "
                 f"(n={to['n']}, exactV {to['exact_v']:.4f}, ±1V {to['within1_v']:.4f}) | params {n_params/1e6:.2f}M {sec:.0f}s")
-        row = dict(tag=tag, mode=args.mode, unseen=args.unseen, unseen_seed=args.unseen_seed, seed=args.seed,
+        row = dict(tag=tag, data_dir=str(tdir), mode=args.mode, unseen=args.unseen, unseen_seed=args.unseen_seed, seed=args.seed,
                    val_mae=best, test_seen_mae=ts['mae'], test_seen_n=ts['n'], test_ood_mae=to['mae'],
                    test_ood_exact_v=to['exact_v'], test_ood_within1_v=to['within1_v'], test_ood_n=to['n'],
                    sec=round(sec, 1))

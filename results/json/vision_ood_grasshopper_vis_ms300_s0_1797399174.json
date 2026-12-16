@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_grasshopper_vis_ms300",
+ "data_dir": "../data/cross/grasshopper/processed",
+ "mode": "vis",
+ "unseen": 19,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.2959071397781372,
+ "test_seen_mae": 1.3945327997207642,
+ "test_seen_n": 406,
+ "test_ood_mae": 1.2023301124572754,
+ "test_ood_exact_v": 0.5178571428571429,
+ "test_ood_within1_v": 0.8857142857142857,
+ "test_ood_n": 280,
+ "sec": 13.1
+}

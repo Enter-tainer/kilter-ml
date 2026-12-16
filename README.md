@@ -179,6 +179,7 @@ src/
   build_board.py      # generic snapshot+catalog -> processed dataset (e.g. MoonBoard 2016)
   mix_train.py        # joint Kilter+Tension(+MoonBoard) training, board-offset pid/set emb, mirror aug
   make_tension_patches.py / dino_hold_feats.py / vision_train.py  # hold-patch visual embedding (DINOv2) + unseen-hold OOD experiment
+  make_kilter_patches.py / make_tension_tb2_patches.py / fetch_cross_board_images.py / cross_vision_pipeline.py  # Kilter/TB2/decoy/grasshopper/soill/touchstone patch+DINO pipelines
   cross_eval.py       # zero-shot Kilter->Tension eval (hold-id embedding zeroed/mean)
   cross_sweep.sh      # Tension scratch / pretrained-init / few-shot runs
   check_memorization.py # train-val-test gap + near-duplicate leakage diagnostics

@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_tension11_pid",
+ "data_dir": "../data/cross/tension11/processed",
+ "mode": "pid",
+ "unseen": 28,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.7677820920944214,
+ "test_seen_mae": 1.8372541666030884,
+ "test_seen_n": 882,
+ "test_ood_mae": 1.9480071067810059,
+ "test_ood_exact_v": 0.25949367088607594,
+ "test_ood_within1_v": 0.6265822784810127,
+ "test_ood_n": 474,
+ "sec": 12.5
+}

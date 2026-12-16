@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_kilter_vis",
+ "data_dir": "../data/processed_v2",
+ "mode": "vis",
+ "unseen": 28,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.4056943655014038,
+ "test_seen_mae": 1.4687939882278442,
+ "test_seen_n": 6171,
+ "test_ood_mae": 1.3984447717666626,
+ "test_ood_exact_v": 0.3914327917282127,
+ "test_ood_within1_v": 0.810930576070901,
+ "test_ood_n": 3385,
+ "sec": 74.0
+}

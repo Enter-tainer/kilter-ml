@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_soill_pid",
+ "data_dir": "../data/cross/soill/processed",
+ "mode": "pid",
+ "unseen": 14,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 12.992425918579102,
+ "test_seen_mae": 12.616242408752441,
+ "test_seen_n": 53,
+ "test_ood_mae": 12.677691459655762,
+ "test_ood_exact_v": 0.18181818181818182,
+ "test_ood_within1_v": 0.5454545454545454,
+ "test_ood_n": 22,
+ "sec": 1.0
+}

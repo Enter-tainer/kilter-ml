@@ -474,6 +474,26 @@ Boardsesh grades DB (371722 rows: universal_grade = local−1, grade_low/high; i
 [low+1, high+1], Gaussian tails σ=0.8); coverage among sampled angles high. Test MAE **1.3160** vs 1.3079
 (seed0) → no gain (neutral/slightly worse).
 
+## Cross-board vision pipeline complete (2026-12-16)
+### Kilter images found (Climbdex mirror) + Kilter patches
+- api.kilterboardapp.com is NXDOMAIN; kilterboardapp.com parked. Working mirror: `https://climbdex.com/board-images/kilter/<image_filename>` (31 unique PNGs = all catalog image_filename rows for board_type='kilter'; layout 1 Original 12 files, layout 8 Homewall 12 files; 2 transparent redacted demo PNGs 47/49 unused). Saved `data/cross/kilter_images/`.
+- `src/make_kilter_patches.py`: layout 1 placements span multiple product sizes (x -20..164/y up to 176); each placement picks a product size containing it (16x12 for 622, 12x14 58, 8x12 10, 7x10 2); composite sets 1 Bolt Ons + 20 Screw Ons; map via size edges; crop 8.5in → resize 96x96; keep centre-connected alpha component (r≤10 seed).
+- Coverage: **641/692 placements (92.6%) have hold pixels**; 51 top-row holds (y=160/168/176, part of 12x14 extension; absent from the 12x14 layer PNG) stay neutral gray → constant DINO feature placeholder (pid still distinguishes them). Kilter holds are monochrome light-grey renders (mean fg lum 178) so vision captures shape only. `data/processed_v2/vision_dino.npy` [692,384]; sheet `scratch/kilter_patch_sheet.png`.
+### New board datasets + images + patches + DINOv2 features (subagents)
+- Tension TB2: layouts 10 (Mirror) & 11 (Spray), 690 placements each, snapshots 2026-12-16; cleaned climbs 55,557 / 34,246; usable 17,602 (14,135/1,764/1,703) / 13,837 (11,166/1,315/1,356); grades 10-31/10-32; product size 10 edges -92..92×0..144 (TB2 art has centre mounting-hole cutout → exact-centre alpha 84/89%, r≤10 hit 100%); `hold_patches96_clean.npz`, `vision_dino.npy` [690,384].
+- decoy (layout 2 Dungeon Trainer; 8,916 clean climbs, usable 3,066 = 2,439/336/291; 458 placements; 46/46 images from api.decoyboardapp.com), grasshopper (layout 1; 22,808 climbs; usable 7,055; 466 placements; 16/16 images), soill (layout 1; 2,276; usable 445; 340 placements; 2/2 images), touchstone (layout 1; 1,353; usable 344; 648 placements; 1/1 image). All pid-offset 0, coordinate scale 1.0 (inches), centre-hit ≥87% exact / 100% ≤4px; DINO features [N,384] all finite. Summaries: results/cross_vision_tension_tb2_summary.json / cross_vision_other_summary.json.
+### Unseen-hold OOD sweep (`src/vision_sweep*.sh`; 4% random placements unseen, 15ep except small boards need ≥300 optimizer steps; seed0)
+OOD test MAE (pid → pid+vis → vis-only), test seen/OOD n:
+- Kilter (28/692 unseen): 1.4570 → 1.4335 → **1.3984** (6,171/3,385)   [seen 1.496/1.495/1.469]
+- Tension TB1 (12/303): 2.6236 → 1.7694 → 1.7589 (1,385/1,191) [alpha-CC patches; SAM3 best vis-only 1.7271]
+- Tension TB2 Mirror (28/690): 1.7860 → 1.7143 → **1.6720** (1,070/633)
+- Tension TB2 Spray (28/690): 1.9480 → 1.7337 → **1.7015** (882/474)
+- Decoy (18/458): 1.9813 → 1.6268 → **1.5259** (170/121)
+- Grasshopper (19/466): 1.4515 → 1.2094 → **1.2023** (406/280)
+- soill (14/340; tiny test 53/22): 1.1710 / 1.6107 / 1.9111 — inconclusive (22 OOD rows, pid best)
+- touchstone (26/648; tiny test 19/14): 1.9798 / 2.5653 / 2.2710 — inconclusive (14 OOD rows)
+Small-board pitfall: default 15 epochs on ≤1.3k seen-train rows = only 1–45 optimizer steps → MAE 5–13 (underfit); `--min-steps 300` in vision_train.py fixes it. Kilter OOD gain is modest (−0.02..−0.06; OOD baseline already OK because 1/28 unseen hold in a 13-hold climb and zero pid ≈ generic hold), whereas boards with fewer holds / more unique hold art (TB1/Decoy/Grasshopper/TB2) gain 0.10–0.85. Figure: docs/figures/fig_vision_crossboards.png; summary results/cross_vision_ood_summary.json.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

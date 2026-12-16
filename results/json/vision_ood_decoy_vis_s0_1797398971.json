@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_decoy_vis",
+ "data_dir": "../data/cross/decoy/processed",
+ "mode": "vis",
+ "unseen": 18,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 7.454591751098633,
+ "test_seen_mae": 7.384122371673584,
+ "test_seen_n": 170,
+ "test_ood_mae": 5.18629264831543,
+ "test_ood_exact_v": 0.09090909090909091,
+ "test_ood_within1_v": 0.2396694214876033,
+ "test_ood_n": 121,
+ "sec": 3.0
+}

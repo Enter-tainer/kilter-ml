@@ -1,0 +1,16 @@
+{
+ "tag": "vision_ood_tension10_vis",
+ "data_dir": "../data/cross/tension10/processed",
+ "mode": "vis",
+ "unseen": 28,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6843048334121704,
+ "test_seen_mae": 1.5937055349349976,
+ "test_seen_n": 1070,
+ "test_ood_mae": 1.6719636917114258,
+ "test_ood_exact_v": 0.3127962085308057,
+ "test_ood_within1_v": 0.7440758293838863,
+ "test_ood_n": 633,
+ "sec": 15.1
+}
