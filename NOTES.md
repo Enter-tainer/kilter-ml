@@ -665,6 +665,19 @@ cfeat/angle boundary so old weights load cleanly. Train NLL model (`ckpt/final_v
 → asc feature helps MAE a hair & makes scale vote-aware, but Laplace family cannot fix the peaked-center/tail
 shape; next uncertainty lever is a mixture/two-piece quantile head or conformal intervals per asc bucket.
 
+## Split conformal calibration (NLL+asc model; val → test; `src/conformal_calib.py`)
+Using val (n=9,270) as calibration set, test (n=9,556) evaluation; central coverage at nominal 50/80/90/95%:
+- Laplace b (model's own): 40.7 / 76.9 / 89.9 / 96.0%; 90% width 5.42
+- global symmetric conformal: **49.1 / 78.2 / 89.1 / 94.5%**; 90% width **5.31**
+- per-asc-bucket symmetric conformal: 49.3 / 78.2 / 88.9 / 94.8%; width 5.28
+- per-asc-bucket asymmetric CQR: 48.5 / 78.1 / 88.9 / 94.6%; width 5.27
+- 90% coverage by asc bucket: Laplace b 0.871 (5–10) → 0.901 → 0.930 → 0.941 (100+), bucket conformal
+  0.884 / 0.890 / 0.895 / 0.897.
+→ Split conformal on val fixes the Laplace center undercoverage (40.7→49.1 at 50%) and is slightly narrower at
+90% (5.31 vs 5.42); per-bucket conformal barely changes overall but equalizes coverage across vote-count buckets
+(Laplace over-covers high-vote climbs, under-covers low-vote ones). Recommendation: report conformal intervals
+(global or bucket) rather than raw Laplace b. JSON `results/conformal_calib.json`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

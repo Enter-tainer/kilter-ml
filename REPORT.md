@@ -188,6 +188,11 @@ Per-sample log1p(asc)/5 cfeat (7th col, Fast+normal datasets, expanded glob_proj
 b slightly vote-aware (1.197→1.152 across asc buckets) but corr(b,asc)=-0.014; coverage 50/63/80/90/95% →
 40.7/55.4/76.9/89.8/96.0%, center still undercovered → Laplace shape limit; try mixture/quantile/conformal next.
 
+## Conformal calibration (val → test)
+Nominal 50/80/90/95 coverage: Laplace b 40.7/76.9/89.9/96.0 (width90 5.42) → global split conformal
+49.1/78.2/89.1/94.5 (5.31); per-asc-bucket conformal equalizes coverage across vote-count buckets. Use conformal
+intervals for reporting rather than raw b.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
