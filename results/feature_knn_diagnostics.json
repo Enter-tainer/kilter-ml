@@ -1,0 +1,102 @@
+{
+ "vision_dino.npy": {
+  "board_knn_acc": 0.899,
+  "board_majority": 0.161,
+  "size_knn_loo_r2": 0.278,
+  "size_knn_loo_n": 4236,
+  "color_ridge_r2": {
+   "R": 0.635,
+   "G": 0.581,
+   "B": 0.543,
+   "sat": 0.496,
+   "bright": 0.616
+  },
+  "pos_ridge_r2": {
+   "x": -0.012,
+   "y": 0.262
+  },
+  "mantel_feat_vs_color": 0.166,
+  "feat_dist_same_board": 0.303,
+  "feat_dist_cross_board": 0.4
+ },
+ "vision_dino_maskmean.npy": {
+  "board_knn_acc": 0.885,
+  "board_majority": 0.161,
+  "size_knn_loo_r2": 0.3,
+  "size_knn_loo_n": 4236,
+  "color_ridge_r2": {
+   "R": 0.645,
+   "G": 0.59,
+   "B": 0.543,
+   "sat": 0.503,
+   "bright": 0.622
+  },
+  "pos_ridge_r2": {
+   "x": -0.014,
+   "y": 0.281
+  },
+  "mantel_feat_vs_color": 0.188,
+  "feat_dist_same_board": 0.34,
+  "feat_dist_cross_board": 0.436
+ },
+ "vision_dino3_cls.npy": {
+  "board_knn_acc": 0.916,
+  "board_majority": 0.161,
+  "size_knn_loo_r2": 0.302,
+  "size_knn_loo_n": 4236,
+  "color_ridge_r2": {
+   "R": 0.654,
+   "G": 0.602,
+   "B": 0.561,
+   "sat": 0.529,
+   "bright": 0.628
+  },
+  "pos_ridge_r2": {
+   "x": -0.012,
+   "y": 0.284
+  },
+  "mantel_feat_vs_color": 0.238,
+  "feat_dist_same_board": 0.309,
+  "feat_dist_cross_board": 0.436
+ },
+ "vision_dino3_maskmean.npy": {
+  "board_knn_acc": 0.91,
+  "board_majority": 0.161,
+  "size_knn_loo_r2": 0.303,
+  "size_knn_loo_n": 4236,
+  "color_ridge_r2": {
+   "R": 0.549,
+   "G": 0.508,
+   "B": 0.461,
+   "sat": 0.435,
+   "bright": 0.533
+  },
+  "pos_ridge_r2": {
+   "x": -0.011,
+   "y": 0.24
+  },
+  "mantel_feat_vs_color": 0.18,
+  "feat_dist_same_board": 0.19,
+  "feat_dist_cross_board": 0.259
+ },
+ "vision_concat_maskmean.npy": {
+  "board_knn_acc": 0.889,
+  "board_majority": 0.161,
+  "size_knn_loo_r2": 0.301,
+  "size_knn_loo_n": 4236,
+  "color_ridge_r2": {
+   "R": 0.644,
+   "G": 0.59,
+   "B": 0.543,
+   "sat": 0.503,
+   "bright": 0.621
+  },
+  "pos_ridge_r2": {
+   "x": -0.014,
+   "y": 0.281
+  },
+  "mantel_feat_vs_color": 0.188,
+  "feat_dist_same_board": 0.335,
+  "feat_dist_cross_board": 0.43
+ }
+}

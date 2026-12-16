@@ -829,6 +829,22 @@ soill 1.1203, touchstone 1.4861; zero-shot grasshopper **2.4739** (worse than fi
 fixed-physical-crop patches; removing size from the image loses more than FiLM scale restores. Tight-cls-alone
 run still in progress.
 
+## kNN / linear diagnostics: board, color, position pollution (`src/feature_knn_diagnostics.py`, 2026-12-16)
+On all 8 boards' hold patches (4,287 patches, cosine kNN k=15; ridge 5-fold):
+- **Board identity**: kNN board classification accuracy **0.885–0.916** (majority 0.161) for all DINO features
+  (CLS, maskmean, DINOv3, hybrid) → features strongly cluster by board/style.
+- **Color/brightness leakage**: ridge R² predicting per-hold color stats from features: R 0.55–0.65, G 0.51–0.60,
+  B 0.46–0.56, saturation 0.44–0.53, brightness 0.53–0.63; Mantel corr(feature distance, mean-RGB distance)
+  0.17–0.24; same-board feature distance 0.19–0.34 vs cross-board 0.26–0.44.
+- **Position**: ridge R² predicting normalized board x ~ -0.01 (none), y **0.24–0.28** (some vertical
+  correlation, likely hold-type/size distribution by row).
+- **Size transfer**: linear probe within board R² 0.97–0.99 for log diameter, but kNN regression using OTHER
+  boards as database gives LOO-board R² only **~0.28–0.30** → size info is encoded in a board-shifted feature
+  space; cross-board kNN on raw features mostly retrieves same-board neighbors (board acc ~90%).
+Started LOO-grasshopper sweeps: (A) CLS+maskmean concat (`vision_dino_cls_mask.npy`, 768-d), (B) grayscale
+CLS+maskmean (`vision_dino_gray_cls_mask.npy`), (C) PCA-128 of board-z-normalized hybrid DINOv2+DINOv3 maskmean
+(fit excluding grasshopper, 88.9% variance) (`vision_hybrid_pca128.npy`).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
