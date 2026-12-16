@@ -602,6 +602,17 @@ val 6,532, test 6,212 rows/5,094 climbs from 2025-2026):
   drift (which we measured at ~1.5% rows >0.5 id churn). Caveat: MLM pretraining saw all climbs unlabeled
   (transductive); a strict temporal pre-train would need rebuilding MLM on pre-2025 climbs only.
 
+## Leave-one-board-out zero-shot test (`src/eval_unseen_board.py`, 2026-12-16)
+Train 7-board no-vis mix excluding grasshopper (seed0, 15ep; checkpoint `ckpt/mix_loo_no_grasshopper_s0.pt`,
+NP=3821, NS=14; internal boards Kilter 1.3020, TB1 1.2742, TB2M 1.1908, TB2S 1.1642, decoy 1.2146,
+soill 1.2477, touchstone 1.3848). Evaluate on grasshopper test (n=686) by adding an untrained unknown placement
+row and unknown set row:
+- unknown=zero: MAE **3.0657** vs mean-pred baseline 3.1005 (in-8-board-mix grasshopper = 1.11) → no real gain.
+- unknown=mean: MAE **4.2010** (worse than mean baseline).
+Conclusion: a board not seen during training cannot be zero-shot graded from geometry/roles alone; hold identity
+(pid) + board conditioning carry the signal. Practical route for new board remains labels → fine-tune / mix
+(earlier Tension few-shot/fine-tune numbers).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

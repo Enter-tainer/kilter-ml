@@ -1,0 +1,9 @@
+{
+ "tag": "loo_grasshopper",
+ "unknown": "zero",
+ "ckpt": "../ckpt/mix_loo_no_grasshopper_s0.pt",
+ "data_dir": "../data/cross/grasshopper/processed",
+ "test_mae": 3.0657,
+ "mean_baseline": 3.1005,
+ "n": 686
+}

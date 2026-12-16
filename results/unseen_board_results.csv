@@ -1,0 +1,3 @@
+tag,unknown,ckpt,data_dir,test_mae,mean_baseline,n
+loo_grasshopper,zero,../ckpt/mix_loo_no_grasshopper_s0.pt,../data/cross/grasshopper/processed,3.0657,3.1005,686
+loo_grasshopper,mean,../ckpt/mix_loo_no_grasshopper_s0.pt,../data/cross/grasshopper/processed,4.201,3.1005,686

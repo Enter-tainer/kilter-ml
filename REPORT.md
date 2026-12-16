@@ -165,6 +165,11 @@ Train on climbs published <2025 (59,265 rows), test on 2025+ (6,212 rows; MLM-in
 not grade-scale drift (drift ~1.5% rows >0.5 id). 24% usable rows lack published_at (excluded). MLM pretrain
 still saw all climbs unlabeled (caveat).
 
+## Unseen-board zero-shot (leave-one-out)
+7-board mix without grasshopper evaluated on grasshopper test with unknown placement/set rows: MAE 3.0657
+(zero) / 4.2010 (mean) vs mean baseline 3.1005, in-mix 1.11 → zero-shot on an unseen board fails; need labels
+for fine-tune/mix. (`src/eval_unseen_board.py`)
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
