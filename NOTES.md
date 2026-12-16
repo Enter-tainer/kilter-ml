@@ -950,7 +950,7 @@ Each target t: PCA-128 refit on other 7 boards' board-z-normalized concat(DINOv2
 | tension11 (TB2S) | 1356 | 1.7597 | 3.8536 | 2.094 |
 | decoy | 291 | 3.2495 | 3.2948 | 0.045 |
 | grasshopper | 686 | 1.9356 | 3.1005 | 1.165 |
-| soill | 75 | 28540? -> 2.8540 | 2.0866 | -0.767 |
+| soill | 75 | 2.8540 | 2.0866 | -0.767 |
 | touchstone | 33 | 3.5678 | 3.1746 | -0.393 |
 n>=300 boards (6): mean MAE 2.218 vs baseline 3.614, median 2.131; all 8: mean 2.595 vs 3.328.
 Beats mean clearly on Kilter/TB1/TB2M/TB2S/grasshopper, near-mean on decoy, worse on tiny soill/touchstone
