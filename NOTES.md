@@ -977,6 +977,16 @@ grades on a new wall almost close the gap to oracle bias correction (tiny boards
 2.854→1.831, touchstone 3.568→1.957). Report CRR: correlation of predictions between boards is strong; offset
 calibration is the practical cheap onboarding step. CSV `results/unseen_calibration_summary.csv`.
 
+## Multi-seed check of LOO zero-shot (PCA128+FiLM): offset variance vs stable ranking
+Grasshopper LOO seeds: s0 two runs 1.8166 / 1.9356 (bias +1.08/+1.50), s1 1.9825 (bias +1.077, corr .810,
+slope .949, affine 1.724), s2 2.4320 (bias +2.007, corr .834, slope .859, affine 1.627) → zero-shot MAE
+1.82–2.43 (large seed spread), but **affine-calibrated 1.63–1.72 is stable** and in-domain Kilter ~1.284–1.289.
+Decoy LOO seeds: s0 3.2495, s1 3.6238 (bias +3.224, corr .668, affine 2.294), s2 3.9266 (bias +3.684, corr .701,
+affine 2.213) → zero-shot varies 3.25–3.93, affine stable 2.21–2.29, in-domain Kilter 1.28–1.29.
+→ Absolute board offset varies strongly across seeds (model calibration/bias not fixed), while relative ranking
+(corr ~.81–.83 grasshopper, ~.67–.70 decoy) and calibrated error are much more stable. Treat raw zero-shot MAE
+single-seed comparisons as noisy (≥3 seeds or calibrated metric needed); offset calibration is essential.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

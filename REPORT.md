@@ -250,6 +250,11 @@ boards) despite high rank correlation (corr .61-.88). Oracle bias correction →
 labeled climbs → 2.092/2.029 (k=50 2.004, k=100 1.997). So ~10-20 reference grades calibrate a new wall;
 tiny boards (soill 2.85→1.83, touchstone 3.57→1.96) gain most. CSV unseen_calibration_summary.csv.
 
+## Multi-seed LOO zero-shot stability (2026-12-16)
+Grasshopper seeds 0/1/2 zero-shot 1.82–2.43 (bias +1.08..+2.01) but affine-calibrated 1.63–1.72 stable;
+decoy seeds zero-shot 3.25–3.93, affine 2.21–2.29; in-domain Kilter ~1.284–1.289. Single-seed raw zero-shot
+comparisons noisy → report calibrated metrics / ≥3 seeds.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with
