@@ -15,7 +15,7 @@ ANGLE2IDX = {int(a): i for i, a in enumerate(ANGLES)}
 class KilterDataset(Dataset):
     def __init__(self, split='train', min_asc=5, weighting='sqrtlog', ood_mode='all',
                  coord_mode='abs', angles=None, data_dir=None, role_mode='full', mirror_aug=0.0,
-                 role_dropout=0.0, angles_exclude=None):
+                 role_dropout=0.0, angles_exclude=None, asc_feat=False):
         # load once per data_dir, share across instances via class cache
         data_dir = Path(data_dir) if data_dir else OUT
         if not hasattr(KilterDataset, '_caches'):
@@ -38,6 +38,7 @@ class KilterDataset(Dataset):
         self.role_mode = role_mode
         self.mirror_aug = mirror_aug
         self.role_dropout = role_dropout
+        self.asc_feat = asc_feat
         self.mirror_perm = None
         mp = data_dir / 'mirror_perm.npy'
         if mirror_aug > 0 and mp.exists():
@@ -75,6 +76,7 @@ class KilterDataset(Dataset):
             w = np.sqrt(np.log1p(asc))
         self.w = (w / w.mean()).astype(np.float32)
         self.angle = self.df.angle.to_numpy(dtype=np.int64)
+        self._asc_scaled = (np.log1p(self.df.ascensionist_count.to_numpy(dtype=np.float32)) / 5.0).astype(np.float32)
         self.climb_idx = self.df.climb_idx.to_numpy(dtype=np.int64)
 
     def __len__(self):
@@ -88,6 +90,8 @@ class KilterDataset(Dataset):
         ids = np.stack([self.pid[a:b], self.role[a:b], self.sid[a:b]], axis=1)
         cf = self.cfeat[ci].copy()
         cf[0] /= 30.0; cf[1] /= 20.0; cf[2] /= 20.0; cf[3:] /= 4.0
+        if self.asc_feat:
+            cf = np.concatenate([cf, [self._asc_scaled[i]]]).astype(np.float32)
         ang = int(self.angle[i])
         if self.coord_mode != 'abs':
             cx = tf[:, 0].mean(); cy = tf[:, 1].mean()
@@ -203,8 +207,10 @@ class FastKilterDataset(KilterDataset):
             flat_tf[a:b] = tf_c[ci]; flat_ids[a:b] = id_c[ci]
         self._s_off = torch.from_numpy(offs)
         self._flat_tf = flat_tf; self._flat_ids = flat_ids
-        cf = self.cfeat.copy()
+        cf = self.cfeat[self.climb_idx].copy() if self.asc_feat else self.cfeat.copy()
         cf[:, 0] /= 30.0; cf[:, 1] /= 20.0; cf[:, 2] /= 20.0; cf[:, 3:] /= 4.0
+        if self.asc_feat:
+            cf = np.concatenate([cf, self._asc_scaled[:, None]], axis=1).astype(np.float32)
         self._cf = torch.from_numpy(cf.astype(np.float32))
         self._aidx = torch.tensor([ANGLE2IDX.get(int(a), 0) for a in self.angle], dtype=torch.long)
         self._ascal = torch.tensor(self.angle / 90.0, dtype=torch.float32)

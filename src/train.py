@@ -168,6 +168,7 @@ def main():
     ap.add_argument('--data-dir', type=str, default='')
     ap.add_argument('--fast', action='store_true', help='CSR token cache dataset + vectorised collate (abs/full only, no frac-train)')
     ap.add_argument('--frac-train', type=float, default=1.0)
+    ap.add_argument('--asc-feat', action='store_true', help='append log1p(ascensionist_count)/5 as a 7th per-sample cfeat')
     ap.add_argument('--save-preds', type=str, default='')
     ap.add_argument('--save-model', type=str, default='')
     ap.add_argument('--eval-train', action='store_true')
@@ -202,13 +203,15 @@ def main():
     te_ang = [args.test_angle] if args.test_angle >= 0 else None
     tr = DSC('train', args.min_asc, args.weighting, ood_mode=tmode,
              coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode,
-             mirror_aug=args.mirror_aug, role_dropout=args.role_dropout, angles_exclude=ex_ang)
+             mirror_aug=args.mirror_aug, role_dropout=args.role_dropout, angles_exclude=ex_ang,
+             asc_feat=args.asc_feat)
     va = DSC('val', args.min_asc, args.weighting, ood_mode=tmode,
              coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode,
-             angles_exclude=ex_ang)
+             angles_exclude=ex_ang, asc_feat=args.asc_feat)
     te = DSC('test', args.min_asc, args.weighting,
              ood_mode='only' if args.test_ood else tmode,
-             coord_mode=args.coord_mode, angles=te_ang, data_dir=ddir, role_mode=args.role_mode)
+             coord_mode=args.coord_mode, angles=te_ang, data_dir=ddir, role_mode=args.role_mode,
+             asc_feat=args.asc_feat)
     if args.frac_train < 1.0:
         rng_ = np.random.default_rng(args.seed)
         idx_ = rng_.choice(len(tr), size=max(256, int(len(tr) * args.frac_train)), replace=False)
@@ -230,14 +233,25 @@ def main():
                        angle_film=args.angle_film,
                        use_mask_flag=bool(args.pretrained), nll=args.nll,
                        use_grade_cond=bool(pre_cfg.get('use_grade_cond', False)),
-                       angle_linear=(args.angle_param == 'linear')).to(device)
+                       angle_linear=(args.angle_param == 'linear'),
+                       cfeat_dim=7 if args.asc_feat else 6).to(device)
     if args.pretrained:
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
         cur = model.state_dict()
         # keep only architecture-matched params; always re-init the task heads (they were untrained in MLM)
-        sd = {k: v for k, v in sd.items()
-              if k in cur and cur[k].shape == v.shape
-              and not (k.startswith('head.') or k.startswith('reg.') or k.startswith('cls_head.'))}
+        keep = {}
+        for k, v in sd.items():
+            if k not in cur or (k.startswith('head.') or k.startswith('reg.') or k.startswith('cls_head.')):
+                continue
+            if cur[k].shape == v.shape:
+                keep[k] = v
+            elif (k == 'glob_proj.weight' and cur[k].shape[0] == v.shape[0]
+                  and cur[k].shape[1] == v.shape[1] + 1):
+                # cfeat gained a column: old layout [cfeat(6), angle(32), ascal(1)] -> [cfeat(7), angle(32), ascal(1)]
+                w = torch.zeros_like(cur[k])
+                w[:, :6] = v[:, :6]; w[:, 7:] = v[:, 6:]
+                keep[k] = w
+        sd = keep
         missing, unexpected = model.load_state_dict(sd, strict=False)
         print(f'pretrained loaded: matched={len(sd)} missing={len(missing)} unexpected={len(unexpected)}', flush=True)
     if args.freeze_encoder:

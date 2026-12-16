@@ -653,6 +653,18 @@ figure `docs/figures/fig_calibration.png`, JSON `results/calibration_v2_nll.json
   Model ±1.645b covers y 78.9% vs interval 63.9% → community interval is narrower than model's 80% range and not
   a confidence interval for the average; model b and community width are nearly independent.
 
+## Ascensionist-count feature + uncertainty calibration follow-up
+Added per-sample `--asc-feat` to dataset/model/train: append log1p(asc)/5 as 7th cfeat column (KilterDataset &
+FastKilterDataset), SetEncoder `cfeat_dim=7`, pretrained glob_proj expanded with a zero column inserted at the
+cfeat/angle boundary so old weights load cleanly. Train NLL model (`ckpt/final_v2_nll_asc_s0.pt`, same recipe):
+- val 1.2674 / **test 1.3029** vs no-asc NLL 1.3044 (tiny gain, within noise); b mean 1.176 (was 1.223).
+- b now moves slightly with vote count: test bucket b 1.197 (asc5–10) → 1.173 → 1.148 → **1.152** (100+), vs
+  no-asc 1.241→1.203; corr(b, asc) = −0.014 (val −0.063; still weak). MAE by asc unchanged (1.459/1.252/1.155/1.103).
+- Coverage (test): nominal 50/63.2/80/86.5/90/95% → **40.7/55.4/76.9/85.3/89.8/96.0%** (vs 41.9/57.1/78.0/87.2/
+  91.6/96.8 without asc) — center still undercovered; NLL raw 1.2562 (worse) vs 1.2530; α*=1.10 gives 1.2512.
+→ asc feature helps MAE a hair & makes scale vote-aware, but Laplace family cannot fix the peaked-center/tail
+shape; next uncertainty lever is a mixture/two-piece quantile head or conformal intervals per asc bucket.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

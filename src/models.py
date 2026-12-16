@@ -96,7 +96,7 @@ class SetEncoder(nn.Module):
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
-                 angle_linear=False, vision_table=None, sample_pid_dropout=0.0):
+                 angle_linear=False, vision_table=None, sample_pid_dropout=0.0, cfeat_dim=6):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -133,7 +133,8 @@ class SetEncoder(nn.Module):
         self.cls = nn.Parameter(torch.zeros(1, 1, dim))
         nn.init.normal_(self.cls, std=0.02)
         self.grade_emb = nn.Embedding(25, 32) if use_grade_cond else None   # bins 0..23 + 24=unknown
-        self.glob_proj = nn.Linear(6 + 32 + 1 + (32 if use_grade_cond else 0), dim)
+        self.cfeat_dim = cfeat_dim
+        self.glob_proj = nn.Linear(cfeat_dim + 32 + 1 + (32 if use_grade_cond else 0), dim)
 
         self.shortconv = shortconv
         if shortconv:

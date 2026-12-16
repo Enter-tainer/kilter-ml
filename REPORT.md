@@ -183,6 +183,11 @@ Laplace NLL head test MAE 1.3044; coverage 80/90/95% nominal → 78.0/91.6/96.8%
 (41.9%); corr(b,|err|)=0.20; b ignores vote count (asc input missing) even though MAE rises 1.13→1.45 as asc falls.
 Boardsesh [grade_low,high] covers y only 63.9%, uncorrelated with b. Figure fig_calibration.png.
 
+## Asc-feat NLL calibration follow-up
+Per-sample log1p(asc)/5 cfeat (7th col, Fast+normal datasets, expanded glob_proj): test MAE 1.3029 vs 1.3044;
+b slightly vote-aware (1.197→1.152 across asc buckets) but corr(b,asc)=-0.014; coverage 50/63/80/90/95% →
+40.7/55.4/76.9/89.8/96.0%, center still undercovered → Laplace shape limit; try mixture/quantile/conformal next.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional

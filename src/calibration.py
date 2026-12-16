@@ -27,19 +27,25 @@ def collect(model, dl, device):
 
 
 def main():
-    ck = torch.load(ROOT / 'ckpt/final_v2_nll_s0.pt', map_location='cpu')
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument('--ckpt', default='ckpt/final_v2_nll_s0.pt')
+    ap.add_argument('--out', default='results/calibration_v2_nll.json'); ap.add_argument('--npz', default='results/calibration_test_v2.npz')
+    args = ap.parse_args()
+    ck = torch.load(ROOT / args.ckpt, map_location='cpu')
     sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
     # infer n_placements/n_sets from ckpt weight shapes
     NP = sd['pid_emb.weight'].shape[0]; NS = sd['set_emb.weight'].shape[0]
+    cgdim = sd['glob_proj.weight'].shape[1]; cfeat_dim = cgdim - 33; asc_feat = cfeat_dim == 7
+    print('cfeat_dim', cfeat_dim, 'asc_feat', asc_feat)
     model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=True, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True, nll=True,
-                       n_placements=NP, n_sets=NS)
+                       n_placements=NP, n_sets=NS, cfeat_dim=cfeat_dim)
     model.load_state_dict(sd)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(device).eval()
     data_dir = str(ROOT / 'data/processed_v2')
     for split in ['val', 'test']:
-        ds = KilterDataset(split, 5, 'sqrtlog', data_dir=data_dir)
+        ds = KilterDataset(split, 5, 'sqrtlog', data_dir=data_dir, asc_feat=asc_feat)
         dl = DataLoader(ds, batch_size=512, collate_fn=KilterDataset.collate)
         o = collect(model, dl, device)
         err = o['pred'] - o['y']; ae = np.abs(err); b = o['b']
@@ -90,14 +96,14 @@ def main():
         print('   pred ±1.645b covers y %.3f vs interval covers y %.3f' % (
             np.mean(np.abs(k.pred - k.y) <= 1.645 * k.b), np.mean((k.y >= k.grade_low) & (k.y <= k.grade_high))))
         if split == 'test':
-            np.savez(ROOT / 'results/calibration_test_v2.npz', pred=o['pred'], b=b, y=o['y'], asc=asc)
+            np.savez(ROOT / args.npz, pred=o['pred'], b=b, y=o['y'], asc=asc)
             json.dump(dict(mae=float(ae.mean()), b_mean=float(b.mean()), alpha_best=a_best,
                            cov={str(k): float(np.mean(ae <= k * b)) for k in [1.0, 2.0, 3.0]},
                            asc_mae={f'{lo}-{hi}': float(ae[(asc >= lo) & (asc < hi)].mean()) for lo, hi in [(5, 10), (10, 25), (25, 100), (100, 1e9)]},
                            interval_cov_pred=float(np.mean((k.pred >= k.grade_low) & (k.pred <= k.grade_high))),
                            interval_cov_y=float(np.mean((k.y >= k.grade_low) & (k.y <= k.grade_high))),
                            corr_b_err=float(np.corrcoef(b, ae)[0, 1])),
-                      open(ROOT / 'results/calibration_v2_nll.json', 'w'), indent=1)
+                      open(ROOT / args.out, 'w'), indent=1)
 
 if __name__ == '__main__':
     main()
