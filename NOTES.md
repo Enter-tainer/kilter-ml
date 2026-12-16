@@ -810,6 +810,11 @@ touchstone 1.3827 (best decoy/soill in-domain; in-domain between D3-best and D2)
 **2.1580** (vs D2 maskmean 2.0520, D3 maskmean 2.8208). Hybrid keeps D3 in-domain gains and most of D2's
 cross-board transfer; decoy-target hybrid running.
 
+### Hybrid DINOv2+DINOv3 decoy-target confirmation
+7-board vis-only excluding decoy: in-domain Kilter 1.2768, TB1 1.2652, TB2M 1.1056, TB2S 1.1322,
+**grasshopper 1.0418**, soill **1.0316**, touchstone 1.4399; zero-shot decoy **2.7869** vs mean 3.2948
+(DINOv2 maskmean 2.8252, CLS 2.7137, DINOv3 3.1550). Hybrid preserves in-domain gains + decent transfer.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
