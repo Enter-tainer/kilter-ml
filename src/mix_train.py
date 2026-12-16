@@ -60,6 +60,13 @@ def main():
     ap.add_argument('--kilter-dir', default=str(ROOT / 'data/processed_v2'))
     ap.add_argument('--tension-dir', default=str(ROOT / 'data/cross/tension/processed'))
     ap.add_argument('--moonboard-dir', default='')
+    ap.add_argument('--tension10-dir', default='')
+    ap.add_argument('--tension11-dir', default='')
+    ap.add_argument('--decoy-dir', default='')
+    ap.add_argument('--grasshopper-dir', default='')
+    ap.add_argument('--soill-dir', default='')
+    ap.add_argument('--touchstone-dir', default='')
+    ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
     ap.add_argument('--pretrained', default='')
     ap.add_argument('--tag', default='mix')
     ap.add_argument('--save-model', default='')
@@ -72,20 +79,39 @@ def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     torch.backends.cuda.matmul.allow_tf32 = True
 
-    specs = [('kilter', args.kilter_dir, 692, args.kilter_weight),
-             ('tension', args.tension_dir, 303, args.tension_weight)]
+    specs = [('kilter', args.kilter_dir, args.kilter_weight),
+             ('tension', args.tension_dir, args.tension_weight)]
+    for nm, dd in [('tension10', args.tension10_dir), ('tension11', args.tension11_dir),
+                   ('decoy', args.decoy_dir), ('grasshopper', args.grasshopper_dir),
+                   ('soill', args.soill_dir), ('touchstone', args.touchstone_dir)]:
+        if dd:
+            specs.append((nm, dd, 1.0))
     if args.moonboard_dir:
-        specs.append(('moon', args.moonboard_dir, 140, args.moon_weight))
-    boards = []; po = 0; so = 0
-    for name, d, npids, ws in specs:
+        specs.append(('moon', args.moonboard_dir, args.moon_weight))
+    boards = []; po = 0; so = 0; vis_parts = []
+    for name, d, ws in specs:
+        npids = len(pd.read_csv(Path(d) / 'placements.csv'))
         bd = {}
         for split in ('train', 'val', 'test'):
             raw = KilterDataset(split, 5, 'sqrtlog', data_dir=d)
             bd[split] = BoardDataset(raw, po, so, ws if split == 'train' else 1.0,
                                      mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
-        boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so))
+        if args.vision:
+            vp = Path(d) / 'vision_dino.npy'
+            if vp.exists():
+                vf = np.load(vp).astype(np.float32)
+                assert len(vf) == npids, f'{name}: vision rows {len(vf)} != placements {npids}'
+                vf = (vf - vf.mean(0, keepdims=True)) / (vf.std(0, keepdims=True) + 1e-5)
+            else:
+                vf = np.zeros((npids, 384), dtype=np.float32)
+                print(f'[vision] {name} has no vision_dino.npy -> zeros', flush=True)
+            vis_parts.append(vf)
+        boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so, n_places=npids))
         po += npids; so += 2
     NP, NS = po, so
+    vision_table = torch.from_numpy(np.concatenate(vis_parts, 0)) if args.vision else None
+    if args.vision:
+        print('vision_table', tuple(vision_table.shape), 'boards', [(b['name'], b['n_places']) for b in boards], flush=True)
     coll = KilterDataset.collate
     tr = ConcatDataset([b['splits']['train'] for b in boards])
     dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=coll)
@@ -95,7 +121,8 @@ def main():
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
                        use_ids=True, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
-                       use_mask_flag=bool(args.pretrained), n_placements=NP, n_sets=NS).to(device)
+                       use_mask_flag=bool(args.pretrained), n_placements=NP, n_sets=NS,
+                       vision_table=vision_table).to(device)
     if args.pretrained:
         ck = torch.load(args.pretrained, map_location='cpu')
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
@@ -145,7 +172,9 @@ def main():
     print(f"[{args.tag} s{args.seed}] BEST ep{best_info[0]} | {line} | params {n_params/1e6:.2f}M {sec:.0f}s", flush=True)
     if args.save_model:
         torch.save(best_state, args.save_model); print('saved', args.save_model, flush=True)
+    board_mae = {k: round(v['mae'], 4) for k, v in tm.items()}
     row = dict(tag=args.tag, seed=args.seed, dim=args.dim, layers=args.layers, heads=args.heads, ff_mult=4,
+               vision=int(args.vision), board_test_mae=json.dumps(board_mae),
                dropout=0.1, pid_dropout=0.0, use_ids=1, pool='cls_mean', batch=args.batch, lr=args.lr,
                wd=args.wd, epochs=args.epochs, ce_weight=args.ce_weight, min_asc=5, weighting='sqrtlog',
                qk_norm=0, swiglu=1, emb_norm=1, layerscale=0, attnres=1, shortconv=0, angle_film=0,
@@ -155,8 +184,9 @@ def main():
                test_mae=tm['kilter']['mae'], test_within1_id=tm['kilter']['within1_id'],
                test_exact_v=tm['kilter']['exact_v'], test_within1_v=tm['kilter']['within1_v'],
                sec=round(sec, 1), mix=str(args.tag), mirror_aug=args.mirror_aug,
-               tension_test_mae=tm['tension']['mae'], tension_test_exact_v=tm['tension']['exact_v'],
-               tension_test_within1_v=tm['tension']['within1_v'],
+               tension_test_mae=tm['tension']['mae'] if 'tension' in tm else None,
+               tension_test_exact_v=tm['tension']['exact_v'] if 'tension' in tm else None,
+               tension_test_within1_v=tm['tension']['within1_v'] if 'tension' in tm else None,
                moon_test_mae=tm['moon']['mae'] if 'moon' in tm else None,
                moon_test_exact_v=tm['moon']['exact_v'] if 'moon' in tm else None,
                moon_test_within1_v=tm['moon']['within1_v'] if 'moon' in tm else None,

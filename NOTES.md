@@ -494,6 +494,19 @@ OOD test MAE (pid → pid+vis → vis-only), test seen/OOD n:
 - touchstone (26/648; tiny test 19/14): 1.9798 / 2.5653 / 2.2710 — inconclusive (14 OOD rows)
 Small-board pitfall: default 15 epochs on ≤1.3k seen-train rows = only 1–45 optimizer steps → MAE 5–13 (underfit); `--min-steps 300` in vision_train.py fixes it. Kilter OOD gain is modest (−0.02..−0.06; OOD baseline already OK because 1/28 unseen hold in a 13-hold climb and zero pid ≈ generic hold), whereas boards with fewer holds / more unique hold art (TB1/Decoy/Grasshopper/TB2) gain 0.10–0.85. Figure: docs/figures/fig_vision_crossboards.png; summary results/cross_vision_ood_summary.json.
 
+## Vision channel added to multi-board mix (2026-12-16, `--vision` in mix_train.py)
+8-board mix: Kilter + Tension TB1 + TB2 Mirror/Spray + decoy + grasshopper + soill + touchstone (131,621 train
+rows, offsets in placements.csv, vision_table [4287,384] standardized per board, zeros for boards without images;
+MLM-init, 15ep, seed 0). Best-val checkpoint test MAE (no-vis → +vision):
+Kilter 1.3029→1.4030; Tension TB1 1.3352→1.4382; TB2 Mirror 1.2038→1.2562; TB2 Spray 1.1939→1.2969;
+decoy 1.2977→1.4006; grasshopper 1.1486→1.1727; soill 0.9794→1.0549; touchstone 1.5033→1.4873.
+→ On standard test splits (all holds seen) adding frozen-DINO vision HURTS most boards (~+0.04–0.10), while the
+no-vis 8-board mix itself is strong on small boards via shared encoder/geometry (e.g. decoy single-board scratch
+~2.0 → 1.30; grasshopper 1.45 → 1.15). Reading: pid embeddings memorize seen-hold identity (in-domain), vision
+is what supplies unseen-hold/cross-board transfer (all OOD boards: vis-only best, see OOD section). Naive
+pid+vis fusion lets the model lean on pid and vision doesn't pay rent; next: pid-dropout / vision-only branch
+for generalization (or distill pid→vision) and evaluate OOD in the mix setting.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

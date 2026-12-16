@@ -131,6 +131,13 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
   TB2 Mirror 1.786→1.714→1.672; TB2 Spray 1.948→1.734→1.702; Decoy 1.981→1.627→1.526; Grasshopper 1.452→1.209→1.202;
   soill/touchstone test sets too tiny (22/14 rows) to conclude. Figure `docs/figures/fig_vision_crossboards.png`.
 
+## Vision channel in multi-board mix (2026-12-16)
+- 8-board mix no-vis: Kilter 1.303 / TB1 1.335 / TB2M 1.204 / TB2S 1.194 / decoy 1.298 / grasshopper 1.149 /
+  soill 0.979 / touchstone 1.503 (small-board single-board scratch was ~2.0/1.45 → joint transfer helps).
+- Adding vision_table (`--vision`) degraded seen-hold test MAE on 7/8 boards (+0.04–0.10) at best-val ep14:
+  pid memorization dominates in-domain; vision is for unseen holds (OOD vis-only best). Next: pid-dropout or
+  vision-only branch in mix, not naive fusion.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
