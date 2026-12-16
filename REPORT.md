@@ -224,6 +224,10 @@ maskmean 2.052 < CLS 2.127. Vision-only beats mean on both targets; feature rank
 DINOv3: transformers 4.57.6 has DINOv3ViTModel, but facebook/dinov3-* weights are gated-manual + no HF token →
 blocked until license accepted / HF login.
 
+## Vision-only few-shot curves (2026-12-16)
+Grasshopper zero-shot 2.052 → 1% 1.526 → 3% 1.434 → 5% 1.342 → 25% 1.229; decoy zero-shot 2.832 → 3% 1.908 →
+25% 1.389. Vision-only + tiny fine-tune beats pid few-shot (pid 1% 2.10, 25% 1.31 on grasshopper).
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

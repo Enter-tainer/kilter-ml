@@ -777,6 +777,15 @@ Next: multi-LOO confirmation, tight-crop shape + explicit size token, LoRA/fine-
 flips by target board (grasshopper maskmean 2.052 < CLS 2.127; decoy CLS 2.714 < maskmean 2.825). Board-to-board
 scale/label differences remain; DINOv3 (if accessible) is the next backbone axis.
 
+## Vision-only few-shot curves on LOO boards (`src/fewshot_vis_board.py`, 2026-12-16)
+- Grasshopper (maskmean LOO ckpt `mix_loo_nog_visonly_maskmean_s0.pt`): zero-shot 2.052 → 1% climbs (30) 1.526
+  → 3% 1.434 → 5% 1.342 → 10% 1.380 → 25% (743 climbs) **1.229** (exactV .456, ±1V .859). Much better than
+  pid-model few-shot at same fractions (pid: 1% 2.10, 5% 1.72, 10% 1.44, 25% 1.31).
+- Decoy (maskmean LOO ckpt `mix_loo_nodecoy_maskmean_s0.4?` = `mix_loo_nodecoy_maskmean_s0.pt`): zero-shot 2.832
+  → 1% (16 climbs/22 rows) 2.657 → 3% 1.908 → 5% 1.949 → 10% 1.635 → 25% (388) **1.389**.
+→ New-board onboarding: vision-only zero-shot + tiny fine-tune (no new embeddings) dominates pid-model few-shot;
+even 3–5% labels (~50–150 climbs) gets MAE 1.3–1.9 on these small boards.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

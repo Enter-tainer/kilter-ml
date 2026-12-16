@@ -1,0 +1,11 @@
+tag,frac,n_climbs,n_rows,best_step,val_mae,test_mae,exact_v,within1_v
+fewshot_vis_grasshopper,0.01,30,64,100,1.7199,1.5259,0.3936,0.7915
+fewshot_vis_grasshopper,0.03,89,163,100,1.6799,1.4336,0.4111,0.8047
+fewshot_vis_grasshopper,0.05,149,320,100,1.5838,1.3419,0.4257,0.8353
+fewshot_vis_grasshopper,0.1,297,587,150,1.4743,1.3801,0.4169,0.8353
+fewshot_vis_grasshopper,0.25,743,1492,150,1.3287,1.2286,0.4563,0.8586
+fewshot_vis_decoy,0.01,16,22,50,2.5129,2.6574,0.1649,0.5292
+fewshot_vis_decoy,0.03,47,74,150,1.8941,1.908,0.2715,0.6942
+fewshot_vis_decoy,0.05,78,130,50,1.849,1.9494,0.268,0.6598
+fewshot_vis_decoy,0.1,155,220,150,1.5752,1.6353,0.3265,0.7388
+fewshot_vis_decoy,0.25,388,609,200,1.4311,1.3892,0.3436,0.8007
