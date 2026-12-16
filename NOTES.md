@@ -382,6 +382,19 @@ Not used anywhere in training (legacy DB `holes.mirrored_hole_id` = 0 for layout
   Conclusion: mirror / 180°-rot augmentation is not usable for Kilter layout 1; only worth revisiting for
   layouts that are true mirror layouts (Tension TB2 layout 10).
 
+## Multi-board joint training: mix Kilter + Tension (`mix_train.py`)
+Kilter v2 train (76,161 rows) + Tension train (21,416 rows) = 97,577 samples, shared encoder/head; boards
+get disjoint hold embeddings (Tension pid +692 → n_placements=995) and offset set ids (+2 → n_sets=4, so set
+embedding acts as an implicit board signal). 15 ep, d128×4, batch 512, lr 5e-4, early stop on combined val MAE.
+- `mix_kt_mlminit` (init from Kilter soft-MLM v2): **Kilter test 1.3117** (exactV 39.8%, ±1V 83.1%) /
+  **Tension test 1.3082** (exactV 42.1%, ±1V 83.9%)   ← Tension at Kilter-level accuracy!
+- `mix_kt_scratch` (from scratch): Kilter 1.4111 / Tension 1.4367 (vs Kilter-only scratch ~1.45, Tension-only scratch 1.509).
+Reference single-board: Kilter final 1.3079; Tension scratch 1.509, Kilter MLM-init 1.415, Kilter
+supervised-init 1.373±0.030 (3 seeds); zero-shot 3.04–3.14.
+→ Mixing works: big gain for the low-resource board (Tension −0.065 vs best single-board init), negligible
+cost on Kilter (+0.004, single seed). Caveats: 1 seed; board identity is implicit via pid/set embeddings
+(no explicit board token / per-board bias head yet); hold embeddings stay disjoint so no visual/hold-shape transfer.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

@@ -95,7 +95,7 @@ class SetEncoder(nn.Module):
                  placement_dropout=0.0, use_ids=True, pool='cls_mean',
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
-                 nll=False, use_grade_cond=False):
+                 nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -112,8 +112,8 @@ class SetEncoder(nn.Module):
         self.use_mask_flag = use_mask_flag
 
         self.role_emb = nn.Embedding(N_ROLES, 16)
-        self.set_emb = nn.Embedding(N_SETS, 8)
-        self.pid_emb = nn.Embedding(N_PLACEMENTS, 32) if use_ids else None
+        self.set_emb = nn.Embedding(n_sets, 8)
+        self.pid_emb = nn.Embedding(n_placements, 32) if use_ids else None
         tok_in = 6 + 16 + 8 + (32 if use_ids else 0) + (1 if use_mask_flag else 0)
         self.emb_norm = nn.LayerNorm(tok_in) if emb_norm else None
         self.tok_proj = nn.Linear(tok_in, dim)
