@@ -368,16 +368,19 @@ role embedding with three independent binary signals (`is_start`, `is_finish`, `
 train with role-dropout augmentation (p~0.3–0.5 replace roles by ordinary-wall semantics) so one model
 handles fully-labelled boards and unlabelled gym walls. Code hook: `--role-mode` in dataset.py/train.py.
 
-## Mirror augmentation / mirror symmetry test
+## Mirror augmentation / board symmetry test (corrected)
 Not used anywhere in training (legacy DB `holes.mirrored_hole_id` = 0 for layout 1; no mirrored Kilter layout).
-Checks:
-- Geometry: of 692 layout-1 placements only **512 (74%) have a left-right mirror partner** at x' = 144 − x
-  (centre x = 72 in); 180 unmatched (45 outside the 0–144 region of the 16x12 extension, 135 inside with no
-  symmetric placement). So flipping a whole climb is often not a valid Kilter problem.
-- Model: flipping test-token x (x' = W − x, distances unchanged) with the final v2 model gives MAE
-  **1.5844** vs 1.3079 original; mirrored+original TTA **1.3663** (pred diff mean 0.94, corr 0.959)
-  → the model genuinely uses left-right geometry; mirror is not a symmetry here, augmentation/TTA not useful.
-- (Tension layout 10 is explicitly a mirrored layout; those layouts could use true mirror pairs.)
+- Geometry: layout-1 holes sit on a **staggered (brick-pattern) grid**, so there is **no left-right mirror
+  symmetry**: x → 144 − x matches only 512/692 placements (dense rows are symmetric about x=72, sparse rows
+  alternate centres 76/68). The board core (rows y = 8…136, 571 holes) IS **centrally symmetric** about
+  (72, 72): 559/571 matched, the 12 unmatched are the whole row y=132 whose partner row y=12 is absent
+  (559/559 after excluding it). Extra rows y=4 (kickboard) and y=144…176 (larger-height sizes) are outside.
+- Model, left-right flip (x' = W − x, same roles — not a board symmetry): MAE **1.5844** vs 1.3079, TTA 1.3663.
+- Model, central inversion (x,y)→(144−x,144−y) + swap start↔finish, scaled coords/features transformed
+  consistently: MAE **2.5614** (core subset n=591: 1.4536 → 3.7640) → not a difficulty symmetry either
+  (holds on opposite sides are different shapes; move directions/foot flags don't match).
+  Conclusion: mirror / 180°-rot augmentation is not usable for Kilter layout 1; only worth revisiting for
+  layouts that are true mirror layouts (Tension TB2 layout 10).
 
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
