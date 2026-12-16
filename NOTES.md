@@ -888,6 +888,12 @@ style domination) and `--vis-dropout 0.3` (dropout on projected visual token fea
 color-jitter/Reninard colour augmentation & feature averaging, adversarial board/color predictor, learnable
 adapter/LoRA on DINO with shape-based augmentations, domain-invariant feature scaling.
 
+### PCA-128 decoy-target confirmation
+7-board vis-only excluding decoy with PCA128 fit excluding decoy: in-domain Kilter 1.2769, TB1 1.2771, TB2M
+1.1118, TB2S 1.1764, grasshopper 1.1078, soill 1.2732, touchstone 1.2218; zero-shot decoy **2.8570** vs mean
+3.2948 (DINOv2 maskmean 2.8252, CLS 2.7137, raw hybrid 2.7869) → PCA128 helps grasshopper strongly (2.158→1.910)
+but hurts decoy slightly; target-dependent, PCA128 remains best grasshopper config.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
