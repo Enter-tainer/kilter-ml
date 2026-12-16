@@ -97,7 +97,7 @@ class SetEncoder(nn.Module):
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
                  angle_linear=False, vision_table=None, sample_pid_dropout=0.0, cfeat_dim=6,
-                 vis_proj_dim=32, hold_table=None):
+                 vis_proj_dim=32, hold_table=None, hold_film=False):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -111,13 +111,19 @@ class SetEncoder(nn.Module):
         self.use_vision = vision_table is not None
         self.vis_proj_dim = vis_proj_dim
         self.hold_dim = int(hold_table.shape[1]) if hold_table is not None else 0
+        self.hold_film_flag = bool(hold_film)
         self.sample_pid_dropout = sample_pid_dropout
         if self.use_vision:
             self.register_buffer('vis_table', vision_table.float())
             self.vis_proj = nn.Linear(int(vision_table.shape[1]), vis_proj_dim)
         if self.hold_dim > 0:
             self.register_buffer('hold_table', hold_table.float())
-            self.hold_proj = nn.Linear(self.hold_dim, dim)
+            if self.hold_film_flag:
+                self.hold_film = nn.Sequential(nn.Linear(self.hold_dim, 32), nn.GELU(),
+                                               nn.Linear(32, dim * 2))
+                nn.init.zeros_(self.hold_film[2].weight); nn.init.zeros_(self.hold_film[2].bias)
+            else:
+                self.hold_proj = nn.Linear(self.hold_dim, dim)
         self.nll = nll
         self.placement_dropout = placement_dropout
         self.pool = pool
@@ -187,7 +193,13 @@ class SetEncoder(nn.Module):
             e = self.emb_norm(e)
         x = self.tok_proj(e)
         if self.hold_dim > 0:
-            x = x + self.hold_proj(self.hold_table[ids[..., 0]].to(x.dtype))
+            hfx = self.hold_table[ids[..., 0]].to(x.dtype)
+            if self.hold_film_flag:
+                gb = self.hold_film(hfx)
+                gam, bet = gb.chunk(2, dim=-1)
+                x = x * (1 + gam) + bet
+            else:
+                x = x + self.hold_proj(hfx)
         ae = self.angle_emb(aidx)
         if self.angle_film:
             gb = self.angle_film_mlp(ae).unsqueeze(1)

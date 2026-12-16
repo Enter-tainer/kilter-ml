@@ -730,6 +730,21 @@ relative size, and mask clipping (touchstone 49%, TB2 13%) corrupts absolute est
 embeddings. Also generated DINOv2 patch-token-mean features (`vision_dino_patchmean.npy` all boards,
 `src/dino_patchmean_feats.py`) and added `--vision-file` switch for the next architecture runs.
 
+## Vision-only architecture sweep + scale FiLM (2026-12-16)
+Baseline vis-only (CLS, proj32): in-domain Kilter 1.2830, zero-shot grasshopper 2.1269 (exactV .277, ±1V .628).
+- DINO **patch-token mean** (`vision_dino_patchmean.npy`): Kilter 1.2853, TB1 1.2633, TB2M 1.1259, TB2S 1.1335,
+  decoy 1.1034, soill 1.1561, touchstone 1.3029; zero-shot **2.8950** (worse than CLS).
+- **vis-proj-dim 64** (single wider linear projection): Kilter 1.3673, TB1 1.3998, TB2M 1.2269, TB2S 1.2216,
+  decoy 1.2702, soill 1.0929, touchstone 1.6510; zero-shot **3.1479** (worse; wider fresh proj overfits/less stable).
+- **Scale FiLM** (`--hold-scalar --hold-film`; 3-d scale features [log eq diameter (fixed norm), border_frac,
+  empty] → MLP γ,β; zero-init, applied to token embeddings `x*(1+γ)+β`): Kilter 1.2867, TB1 1.2614, TB2M 1.1167,
+  TB2S 1.1798, decoy 1.1753, soill 1.2304, touchstone 1.2715; zero-shot **2.0687** (exactV .270, ±1V .671)
+  → best zero-shot so far (+0.058 MAE, ±1V +4.3pt), in-domain ~0.01–0.07 worse than baseline.
+Diagnostic: DINO CLS features linearly encode log(equivalent diameter) almost perfectly (5-fold CV R²: Kilter
+0.972, grasshopper 0.975, Tension 0.993) — so frozen DINO already knows size; the issue is conditioning/usage,
+and scale FiLM is the first integration that improves unseen-board zero-shot. Next: surface-distance geometry
+(dist − r_i − r_j) / radius in tf, mask-aware pooling, and LoRA/adapters on DINO.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

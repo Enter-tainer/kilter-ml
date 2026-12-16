@@ -45,9 +45,15 @@ def main():
     hold_dim = int(sd['hold_table'].shape[1]) if 'hold_table' in sd else 0
     hold_table = None
     if hold_dim > 0:
-        hf = np.load(tdir / 'hold_size_feats.npy').astype(np.float32)
-        assert len(hf) == n_gp
-        hf = hf * np.array([1 / 25.0, 1 / 5.0, 1 / 5.0, 1 / 5.0, 1.0, 1.0], dtype=np.float32)
+        raw = np.load(tdir / 'hold_size_feats.npy').astype(np.float32)
+        assert len(raw) == n_gp
+        if hold_dim == 3:
+            area, diam, border = raw[:, 0], raw[:, 1], raw[:, 4]
+            empty = (area <= 0).astype(np.float32)
+            ld = np.where(empty > 0, 0.0, (np.log(np.maximum(diam, 0.2)) - 1.5) / 0.5)
+            hf = np.stack([ld.astype(np.float32), border, empty], 1).astype(np.float32)
+        else:
+            hf = raw * np.array([1 / 25.0, 1 / 5.0, 1 / 5.0, 1 / 5.0, 1.0, 1.0], dtype=np.float32)
         hold_table = torch.zeros(NP + n_gp, hold_dim)
         hold_table[:NP] = sd['hold_table']
         hold_table[NP:] = torch.from_numpy(hf)
@@ -56,7 +62,8 @@ def main():
     model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
                        n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table,
-                       vis_proj_dim=vpd, hold_table=hold_table).to(device)
+                       vis_proj_dim=vpd, hold_table=hold_table,
+                       hold_film=bool('hold_film.2.weight' in sd)).to(device)
     cur = model.state_dict(); new_sd = {}
     for k, v in cur.items():
         if k == 'pid_emb.weight':

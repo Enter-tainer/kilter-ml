@@ -204,6 +204,11 @@ in-domain Kilter 1.2830 (beats no-vis mix 1.3032), TB1 1.2570, TB2M 1.1064, TB2S
 3.07 no-vis LOO / 4.07 vis+pid. Architecture experiments now focused on vis-only. Hold absolute-size features
 extracted from patch silhouettes (hold_size_feats.npy in each processed dir).
 
+## Vision-only arch sweep results (2026-12-16)
+Baseline CLS/proj32 Kilter 1.2830, zero-shot 2.1269; patchmean zero-shot 2.895 (worse); proj64 3.148 (worse);
+**scale FiLM (scalar log size + border/empty → γ,β residual) zero-shot 2.0687 (±1V .671), Kilter 1.2867** —
+best zero-shot; DINO CLS already linearly encodes hold size (R² .97–.99) so conditioning > extra contour features.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

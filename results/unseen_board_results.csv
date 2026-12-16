@@ -9,3 +9,6 @@ loo_grasshopper_visonly,vis,zero,2.1269,0.277,0.6283,3.1005,686
 loo_grasshopper_visonly,vis,mean,2.1269,0.277,0.6283,3.1005,686
 loo_grasshopper_visonly_hsize,vis,zero,2.766,0.1706,0.5423,3.1005,686
 loo_grasshopper_visonly_hsize_proj,vis,zero,2.5169,0.1968,0.5583,3.1005,686
+loo_grasshopper_visonly_pmean,vis,zero,2.895,0.172,0.4767,3.1005,686
+loo_grasshopper_visonly_p64,vis,zero,3.1479,0.1239,0.4504,3.1005,686
+loo_grasshopper_visonly_hsize_film,vis,zero,2.0687,0.2697,0.6706,3.1005,686
