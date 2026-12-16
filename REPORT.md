@@ -228,6 +228,11 @@ blocked until license accepted / HF login.
 Grasshopper zero-shot 2.052 → 1% 1.526 → 3% 1.434 → 5% 1.342 → 25% 1.229; decoy zero-shot 2.832 → 3% 1.908 →
 25% 1.389. Vision-only + tiny fine-tune beats pid few-shot (pid 1% 2.10, 25% 1.31 on grasshopper).
 
+## DINOv3 results (2026-12-16)
+Non-gated timm/vit_small_patch16_dinov3.lvd1689m mapped into transformers DINOv3ViTModel. Grasshopper LOO:
+DINOv3 maskmean Kilter 1.2694 (new best) but zero-shot grasshopper 2.821 vs DINOv2 maskmean 2.052; DINOv3 CLS
+zero-shot 2.589 vs DINOv2 CLS 2.127. Better in-domain, worse cross-board with per-board z-norm features.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

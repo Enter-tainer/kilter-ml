@@ -17,3 +17,5 @@ loo_grasshopper_visonly_maskmean,vis,zero,2.052,0.2653,0.6749,3.1005,686
 loo_grasshopper_visonly_maskmean_film,vis,zero,2.2031,0.2391,0.6516,3.1005,686
 loo_decoy_maskmean,vis,zero,2.8252,0.1924,0.5086,3.2948,291
 loo_decoy_cls,vis,zero,2.7137,0.1718,0.543,3.2948,291
+loo_grasshopper_visonly_d3mask,vis,zero,2.8208,0.1706,0.5073,3.1005,686
+loo_grasshopper_visonly_d3cls,vis,zero,2.5889,0.2157,0.551,3.1005,686

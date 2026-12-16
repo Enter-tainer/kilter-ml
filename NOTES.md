@@ -786,6 +786,18 @@ scale/label differences remain; DINOv3 (if accessible) is the next backbone axis
 → New-board onboarding: vision-only zero-shot + tiny fine-tune (no new embeddings) dominates pid-model few-shot;
 even 3–5% labels (~50–150 climbs) gets MAE 1.3–1.9 on these small boards.
 
+## DINOv3 ViT-S/16 (non-gated timm mirror) vs DINOv2 (2026-12-16)
+Found non-gated weights `timm/vit_small_patch16_dinov3.lvd1689m` (gated=False; official facebook/dinov3-* are
+gated manual, no HF token here). `src/dino3_feats.py` maps timm safetensors into transformers DINOv3ViTModel
+(strict load 0 missing/unexpected; 21.6M, 384-d, 4 registers, 7x7 patches) and saves cls/patchmean/maskmean.
+7-board vis-only LOO excluding grasshopper:
+- DINOv3 maskmean: Kilter **1.2694** (new best in-domain), TB1 1.2551, TB2M 1.1132, TB2S 1.1696, decoy **1.0820**,
+  soill 1.2280, touchstone 1.4131; zero-shot grasshopper **2.8208** (DINOv2 maskmean 2.0520, CLS 2.1269).
+- DINOv3 CLS: Kilter 1.2821, TB1 1.2745, TB2M 1.1088, TB2S 1.1477, decoy 1.1002, soill 1.1659, touchstone 1.5176;
+  zero-shot **2.5889** (DINOv2 CLS 2.1269).
+→ DINOv3 better in-domain (Kilter 1.2694) but worse on grasshopper zero-shot with same per-board z-norm features;
+running decoy-target DINOv3 maskmean to check if this is grasshopper-specific.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
