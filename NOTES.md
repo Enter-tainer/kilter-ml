@@ -910,6 +910,14 @@ but hurts decoy slightly; target-dependent, PCA128 remains best grasshopper conf
 - Added per-board ZCA whitening (`src/zca_features.py`): feature covariance identity per board from unlabeled
   board images only (shrinkage λ=0.05). Queued LOO grasshopper + decoy tests on `vision_hybrid_pca128_zca.npy`.
 
+## Color-jitter multi-view averaged DINOv2 features (grasshopper LOO, 2026-12-16)
+4-view average (original + desat 50% + random channel gains + brightness/contrast jitter; foreground only):
+- jitmask: Kilter 1.2809, TB1 1.2778, TB2M 1.1189, TB2S **1.1061**, decoy 1.1719, soill 1.3784, touchstone
+  1.3620; zero-shot **2.6168** (worse)
+- jitcls: Kilter 1.2848, TB1 **1.2397**, TB2M 1.1122, TB2S 1.1103, decoy 1.1196, soill 1.2017, touchstone
+  1.2031; zero-shot **2.3327** (worse than CLS 2.1269)
+→ color/brightness jitter averaging also hurts cross-board; PCA128 hybrid maskmean remains best zero-shot 1.9104.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
