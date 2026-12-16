@@ -36,8 +36,9 @@ def main():
     vf = np.load(tdir / args.vision_file).astype(np.float32)
     assert len(vf) == n_gp, (len(vf), n_gp)
     vf = (vf - vf.mean(0, keepdims=True)) / (vf.std(0, keepdims=True) + 1e-5)
-    base_v = sd['vis_table'] if 'vis_table' in sd else torch.zeros(NP, 384)
-    vis_table = torch.zeros(NP + n_gp, 384)
+    vdim = int(sd['vis_table'].shape[1]) if 'vis_table' in sd else int(vf.shape[1])
+    base_v = sd['vis_table'] if 'vis_table' in sd else torch.zeros(NP, vdim)
+    vis_table = torch.zeros(NP + n_gp, vdim)
     vis_table[:NP] = base_v
     vis_table[NP:] = torch.from_numpy(vf)
     if args.no_vision:

@@ -798,6 +798,12 @@ gated manual, no HF token here). `src/dino3_feats.py` maps timm safetensors into
 → DINOv3 better in-domain (Kilter 1.2694) but worse on grasshopper zero-shot with same per-board z-norm features;
 running decoy-target DINOv3 maskmean to check if this is grasshopper-specific.
 
+### DINOv3 decoy-target confirmation + hybrid features
+DINOv3 maskmean 7-board LOO excluding decoy: in-domain Kilter 1.2826, TB1 1.2543, TB2M 1.1200, TB2S 1.1717,
+**grasshopper 1.0592**, soill 1.1466, touchstone 1.5383; zero-shot decoy **3.1550** vs mean 3.2948 (DINOv2
+maskmean 2.8252, CLS 2.7137) → DINOv3 worse cross-board on both LOO targets; in-domain slightly better.
+Started hybrid DINOv2+DINOv3 maskmean (768-d concat `vision_concat_maskmean.npy`) grasshopper LOO.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
