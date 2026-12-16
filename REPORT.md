@@ -105,9 +105,22 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
 - Tension: Kilter-supervised init 3 seeds 1.373±0.030 (scratch 1.509, MLM init 1.415); **step-matched 10%
   few-shot**: scratch 1.853 → MLM init 1.667 → supervised init 1.649 → Kilter init helps most with little data.
 
+## Multi-board mix, mirror aug, engineering & generalization (2026-12-16)
+- Built MoonBoard 2016 processed dataset from the Boardsesh 2026-12-15 snapshot + catalog (96,704 climbs,
+  38,420 usable train/val/test samples); verified Tension layout 9 mirror permutation (303/303) and added
+  `--mirror-aug` (Tension single 1.5248 → 1.4606, mirror TTA 1.4521 → 1.4212).
+- 3-board joint training (`mix_train.py`, Kilter v2 + Tension + MoonBoard, payload MLM init, mirror aug):
+  test MAE Kilter 1.3026 / Tension 1.2583 / Moon 0.6815 (Moon mean baseline 1.581; labels integer & peaked).
+- Engineering: `FastKilterDataset` CSR token cache + vectorised collate (`--fast`): loader epoch 3.42s →
+  0.19s, full epoch 8.46s → 6.64s.
+- Role-dropout (`--role-dropout 0.5`): full-role 1.3119, ordinary-wall/heuristic eval 1.3563 vs 2.2258 for
+  baseline model → role-optional single model works on unlabelled gym walls.
+- Angle-normalised head (`--angle-param linear`): unseen 30° 2.1226 → 1.6073; in-domain 1.3146.
+- Interval target from Boardsesh grades interval (`--interval-loss`): 1.3160, no gain.
+- Hold visual embedding deferred (no Kilter images; Tension images are board-layer renders, not crops).
+
 ## Suggested next steps
-1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) so the model transfers
-   to Tension / MoonBoard (Tension snapshot tension/9 is available, 7.3万 climbs).
+1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) — blocked on asset source (no Kilter images; Tension images are full-board set renders).
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
    targets (CORAL ordinal CDF / neighbour-smoothed soft labels).
 3. Unlabeled wall-shape generalization: pretrain with synthetic warps (no labels needed), then fine-tune.

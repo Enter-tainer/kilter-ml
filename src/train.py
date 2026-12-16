@@ -10,7 +10,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-from dataset import KilterDataset
+from dataset import KilterDataset, FastKilterDataset
 from models import SetEncoder
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +41,33 @@ def metrics(pred, y, v_true):
         exact_v=float(np.mean(pv == tv)),
         within1_v=float(np.mean(np.abs(pv - tv) <= 1)),
     )
+
+
+def make_interval_tables(samples_path, climbs_path, grades_db, n_angles=15):
+    """Per (climb_idx, angle_idx) soft-target interval [grade_low+1, grade_high+1] on the local grade scale."""
+    import sqlite3
+    import pandas as pd
+    s = pd.read_parquet(samples_path); c = pd.read_parquet(climbs_path)
+    if 'climb_uuid' not in s.columns:
+        s = s.merge(c[['climb_idx', 'uuid']].rename(columns={'uuid': 'climb_uuid'}), on='climb_idx', how='left')
+    con = sqlite3.connect(grades_db)
+    g = pd.read_sql_query('select climb_uuid, angle as g_angle, grade_low, grade_high from board_climb_grades', con)
+    con.close()
+    m = s[['climb_idx', 'climb_uuid']].merge(g, on='climb_uuid', how='inner')
+    m = m[m.g_angle.between(0, 70) & (m.g_angle % 5 == 0)]
+    n = int(max(s.climb_idx.max(), c.climb_idx.max() if 'climb_idx' in c else 0)) + 1
+    lo = np.zeros((n, n_angles), dtype=np.float32); hi = np.zeros_like(lo)
+    ci = m.climb_idx.to_numpy(); ai = (m.g_angle.to_numpy() // 5).astype(int)
+    lo[ci, ai] = (m.grade_low.to_numpy() + 1).astype(np.float32)
+    hi[ci, ai] = (m.grade_high.to_numpy() + 1).astype(np.float32)
+    return torch.from_numpy(lo), torch.from_numpy(hi), float((hi > 0).mean())
+
+
+def interval_ce(logits, lo, hi, valid, s=0.8):
+    centers = torch.arange(10, 34, dtype=logits.dtype, device=logits.device)
+    d = torch.relu(lo[:, None] - centers[None, :]) + torch.relu(centers[None, :] - hi[:, None])
+    q = torch.softmax(-(d * d) / (2 * s * s), dim=-1)
+    return -(q * F.log_softmax(logits, dim=-1)).sum(-1), valid
 
 
 def grade_ce(logits, y, grade, sigma=0.0):
@@ -127,11 +154,19 @@ def main():
     ap.add_argument('--freeze-encoder', action='store_true')
     ap.add_argument('--coord-mode', type=str, default='abs', choices=['abs', 'rel', 'world3d'])
     ap.add_argument('--role-mode', type=str, default='full', choices=['full', 'no_roles', 'no_foot_role', 'no_startfinish', 'heuristic'])
+    ap.add_argument('--mirror-aug', type=float, default=0.0, help='prob of left-right mirror augmentation (needs mirror_perm.npy in data-dir)')
+    ap.add_argument('--role-dropout', type=float, default=0.0, help='prob of replacing roles with ordinary-wall heuristic semantics during training')
     ap.add_argument('--train-angle', type=int, default=-1)
+    ap.add_argument('--exclude-angle', type=int, default=-1, help='hold out this angle from train/val')
+    ap.add_argument('--test-angle', type=int, default=-1, help='evaluate test only on this angle')
+    ap.add_argument('--angle-param', type=str, default='std', choices=['std', 'linear'], help='linear: pred = base + slope*(angle-40)/10')
     ap.add_argument('--nll', action='store_true', help='heteroscedastic Laplace NLL regression head')
     ap.add_argument('--ce-target-sigma', type=float, default=0.0,
                     help='>0: KL to Gaussian-soft grade-bin target (sigma in grade-id units); 0: hard CE')
+    ap.add_argument('--interval-loss', action='store_true', help='aux grade loss = KL to soft target over Boardsesh grade_low..grade_high interval')
+    ap.add_argument('--interval-grades', type=str, default=str(ROOT / 'data/new_kilter1_grades.db'))
     ap.add_argument('--data-dir', type=str, default='')
+    ap.add_argument('--fast', action='store_true', help='CSR token cache dataset + vectorised collate (abs/full only, no frac-train)')
     ap.add_argument('--frac-train', type=float, default=1.0)
     ap.add_argument('--save-preds', type=str, default='')
     ap.add_argument('--save-model', type=str, default='')
@@ -148,21 +183,39 @@ def main():
     tmode = 'exclude' if args.exclude_ood else 'all'
     t_ang = [args.train_angle] if args.train_angle >= 0 else None
     ddir = args.data_dir or None
-    tr = KilterDataset('train', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode)
-    va = KilterDataset('val', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode)
-    te = KilterDataset('test', args.min_asc, args.weighting,
-                       ood_mode='only' if args.test_ood else tmode,
-                       coord_mode=args.coord_mode, data_dir=ddir, role_mode=args.role_mode)
+    lo_tab = hi_tab = None
+    if args.interval_loss:
+        tp = (Path(ddir) if ddir else OUT) / 'samples.parquet'
+        cp = (Path(ddir) if ddir else OUT) / 'climbs.parquet'
+        lo_tab, hi_tab, cover = make_interval_tables(tp, cp, args.interval_grades)
+        print(f'interval tables {tuple(lo_tab.shape)} coverage {cover:.3f}', flush=True)
+    use_fast = (args.fast and args.role_mode == 'full' and args.coord_mode == 'abs'
+                and args.frac_train >= 1.0 and args.mirror_aug == 0 and args.role_dropout == 0)
+    DSC = FastKilterDataset if use_fast else KilterDataset
+
+    def _dl(ds, bs, shuffle=False):
+        if use_fast:
+            return FastKilterDataset.make_loader(ds, batch_size=bs, shuffle=shuffle)
+        return DataLoader(ds, batch_size=bs, shuffle=shuffle, collate_fn=DSC.collate)
+
+    ex_ang = [args.exclude_angle] if args.exclude_angle >= 0 else None
+    te_ang = [args.test_angle] if args.test_angle >= 0 else None
+    tr = DSC('train', args.min_asc, args.weighting, ood_mode=tmode,
+             coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode,
+             mirror_aug=args.mirror_aug, role_dropout=args.role_dropout, angles_exclude=ex_ang)
+    va = DSC('val', args.min_asc, args.weighting, ood_mode=tmode,
+             coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode,
+             angles_exclude=ex_ang)
+    te = DSC('test', args.min_asc, args.weighting,
+             ood_mode='only' if args.test_ood else tmode,
+             coord_mode=args.coord_mode, angles=te_ang, data_dir=ddir, role_mode=args.role_mode)
     if args.frac_train < 1.0:
         rng_ = np.random.default_rng(args.seed)
         idx_ = rng_.choice(len(tr), size=max(256, int(len(tr) * args.frac_train)), replace=False)
         tr = torch.utils.data.Subset(tr, idx_.tolist())
-    dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=KilterDataset.collate,
-                       num_workers=0, drop_last=False)
-    dl_va = DataLoader(va, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
-    dl_te = DataLoader(te, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
+    dl_tr = _dl(tr, args.batch, True)
+    dl_va = _dl(va, 512)
+    dl_te = _dl(te, 512)
 
     pre_cfg = {}
     if args.pretrained:
@@ -176,7 +229,8 @@ def main():
                        attnres=args.attnres, shortconv=args.shortconv,
                        angle_film=args.angle_film,
                        use_mask_flag=bool(args.pretrained), nll=args.nll,
-                       use_grade_cond=bool(pre_cfg.get('use_grade_cond', False))).to(device)
+                       use_grade_cond=bool(pre_cfg.get('use_grade_cond', False)),
+                       angle_linear=(args.angle_param == 'linear')).to(device)
     if args.pretrained:
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
         cur = model.state_dict()
@@ -216,7 +270,14 @@ def main():
                 loss = (l_reg * b['w']).mean()
             else:
                 loss = (F.smooth_l1_loss(pred, b['y'], reduction='none', beta=1.0) * b['w']).mean()
-            loss = loss + args.ce_weight * grade_ce(logits, b['y'], b['grade'], args.ce_target_sigma)
+            if args.interval_loss:
+                lo = lo_tab[cpu_climb := b['climb_idx'].cpu(), b['aidx'].cpu()].to(device)
+                hi = hi_tab[b['climb_idx'].cpu(), b['aidx'].cpu()].to(device)
+                ce_int, valid = interval_ce(logits, lo, hi, (hi > 0).float())
+                n_valid = valid.sum().clamp(min=1)
+                loss = loss + args.ce_weight * ((ce_int * valid).sum() / n_valid)
+            else:
+                loss = loss + args.ce_weight * grade_ce(logits, b['y'], b['grade'], args.ce_target_sigma)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -242,7 +303,7 @@ def main():
         torch.save(best_state, args.save_model)
         print('saved model', args.save_model, flush=True)
     if args.save_preds:
-        dl_tr_ev = DataLoader(tr, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
+        dl_tr_ev = _dl(tr, 512)
         out = {}
         for nm, dl_ in [('train', dl_tr_ev), ('val', dl_va), ('test', dl_te)]:
             c = collect(model, dl_, device)
@@ -251,8 +312,7 @@ def main():
         np.savez(args.save_preds, **out)
         print('saved preds', args.save_preds, flush=True)
     if args.eval_train:
-        trm = evaluate(model, DataLoader(tr, batch_size=512, shuffle=False,
-                                         collate_fn=KilterDataset.collate), device, args.ce_weight, args.nll,
+        trm = evaluate(model, _dl(tr, 512), device, args.ce_weight, args.nll,
                        args.ce_target_sigma)
         print(f"  train-eval mae {trm['mae']:.4f} ±1V {trm['within1_v']:.4f} exactV {trm['exact_v']:.4f}", flush=True)
 

@@ -395,6 +395,53 @@ supervised-init 1.373±0.030 (3 seeds); zero-shot 3.04–3.14.
 cost on Kilter (+0.004, single seed). Caveats: 1 seed; board identity is implicit via pid/set embeddings
 (no explicit board token / per-board bias head yet); hold embeddings stay disjoint so no visual/hold-shape transfer.
 
+## Dataset expansion, mirror augmentation, engineering & todo experiments (2026-12-16)
+### MoonBoard 2016 dataset (`build_board.py`, data/cross/moonboard/processed)
+- Source: Boardsesh v1-gzip snapshot `moonboard/2` (2026-12-15), hardware from `data/cross/catalog.db`
+  (board_holes/placements/sets/grades), pid offset +2000 maps snapshot frame ids to catalog ids.
+- MoonBoard grid coords are indices (x 1..11, y 1..18) → inches via ×8.75 / ×8.0 (board ≈ 96×144 in);
+  roles 42/43/44 → start/hand/finish (no foot-only); sets all non-foot (set_id 0).
+- 98113 raw → 96704 clean climbs, 97938 samples, **usable 38420** (train 30753 / val 3871 / test 3796);
+  grades 13–31 (mostly 19=V4), labels 100% integer consensus (median asc 12), angles only 40 (37014) & 25.
+### Tension mirror augmentation (true symmetric board: layout 9, is_mirrored=1)
+- Verified `mirror_perm.npy`: 303/303 placements paired, involution, x' = 96 − x (centre x=48in), y/role/set
+  all preserved. Kilter layout 1 remains non-mirrorable (staggered holes).
+- Tension-only seed0 (d128L4, MLM init): baseline test 1.5248; with `--mirror-aug 0.5` → **1.4606** (−0.064).
+  Mirror TTA: baseline model orig 1.5237 / mirrored-input 1.5102 / TTA **1.4521**; mirror-trained model
+  orig 1.4606 / mirrored 1.4508 / TTA **1.4212** (pred diff 0.88→0.61, corr 0.956→0.978).
+### Engineering: CSR token cache (`FastKilterDataset`, `--fast`)
+- Per-climb scaled tensors concatenated into flat CSR (`_flat_tf`, `_flat_ids`, `_s_off`); collate is fully
+  vectorised (index_select + scatter into dense padded tensors), zero per-sample Python work.
+- Kilter v2 train (76161 rows): loader-only epoch **3.42s → 0.19s (18×)**; full fwd+bwd+step epoch
+  **8.46s → 6.64s (1.27×)**; init ~1.2s (one-off). Requires coord_mode=abs, role_mode=full, no mirror/
+  role-dropout/subset.
+### 3-board mix + mirror aug (`mix_train.py --moonboard-dir ... --mirror-aug 0.5`)
+Kilter v2 + Tension + MoonBoard-2016 (128330 train rows), MLM init, seed0: **Kilter 1.3026** /
+**Tension 1.2583** / **Moon 0.6815** (exactV 40.3 / 43.3 / 63.4%, ±1V 83.3 / 86.1 / 94.1%).
+Reference: 2-board mix 1.3117 / 1.3082; Tension single 1.5248 (mirror-aug 1.4606); Moon mean-predict MAE
+1.581 (Moon labels are 100% integer & concentrated at 19 → naturally low MAE; caveat 1 seed, V metrics for
+Moon use Kilter grade map but tables agree 13–21). Board identity stays implicit via offset pid/set emb.
+### Todo 1 — role-optional model via role-dropout (`--role-dropout 0.5`)
+Role info transformed to ordinary-wall semantics (all hand-usable, 2 lowest = start, highest = finish) with
+p=0.5 during training. Result (seed0): full-role test **1.3119** (baseline 1.3079) and ordinary-wall
+(heuristic) eval **1.3563** vs baseline full-role model **2.2258** (catastrophic) and dedicated
+heuristic-trained model 1.3622. Robust across role modes: no_foot_role 1.3963, no_startfinish 1.4636,
+no_roles 1.5370 (baseline model: 2.00 / 1.78 / 2.18). One model now works for labelled boards & unlabelled
+gym walls at negligible in-domain cost.
+### Todo 2 — hold visual embedding: blocked (asset issue)
+Kilter hold photos source is dead (2026-03); Tension `boardlib images tension` yields 44 **board-layer set
+renders** (1080×1665 RGBA PNGs per size/set), not per-hold crops; segmenting holds + mapping to placement
+ids and a Kilter counterpart still needs a new image source/render pipeline. Deferred.
+### Todo 3 — angle-normalised parametrisation (`--angle-param linear`)
+pred = base + slope·(angle−40)/10 (base & slope from the same pooled head). Held-out angle 30° (train/val
+without 30°): standard angle-embedding **2.1226** → linear **1.6073** (exactV 25.3→34.8%, ±1V 63.6→76.7%);
+in-domain all angles: 1.3146 vs std 1.3079 (+0.007). (Earlier train-on-40°-only 30° MAE was 3.4.)
+### Todo 4 — interval-censored distribution target (`--interval-loss`)
+Boardsesh grades DB (371722 rows: universal_grade = local−1, grade_low/high; interval covers 84% of labels,
+91% after +1 shift to local scale, mean width 5.3 ids). Aux 24-bin loss = KL to soft target (plateau inside
+[low+1, high+1], Gaussian tails σ=0.8); coverage among sampled angles high. Test MAE **1.3160** vs 1.3079
+(seed0) → no gain (neutral/slightly worse).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

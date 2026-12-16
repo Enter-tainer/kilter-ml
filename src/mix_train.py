@@ -1,7 +1,11 @@
-"""Joint multi-board training: Kilter v2 + Tension (board conditioning via disjoint pid/set embeddings)."""
+"""Joint multi-board training: Kilter v2 + Tension (+ MoonBoard 2016), board-conditioned embeddings.
+
+Boards get disjoint hold-id embedding ranges (offset pid) and offset set ids (so the set embedding acts as
+an implicit board token). Optional --mirror-aug applies to boards that have mirror_perm.npy (Tension).
+"""
 import argparse, json, time
 from pathlib import Path
-import numpy as np, torch, torch.nn.functional as F
+import numpy as np, pandas as pd, torch, torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader, ConcatDataset
 from dataset import KilterDataset
 from models import SetEncoder
@@ -12,13 +16,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BoardDataset(Dataset):
     """Wrap a KilterDataset, offsetting placement/set ids so boards get disjoint embeddings."""
-    def __init__(self, base, pid_offset=0, set_offset=0):
+    def __init__(self, base, pid_offset=0, set_offset=0, weight_scale=1.0, mirror_aug=0.0, data_dir=''):
         self.base = base; self.po = pid_offset; self.so = set_offset
+        self.ws = weight_scale; self.mirror_aug = mirror_aug
+        self.perm = None; self.cx = 0.0
+        mp = Path(data_dir) / 'mirror_perm.npy' if data_dir and mirror_aug > 0 else None
+        if mp is not None and mp.exists():
+            self.perm = torch.from_numpy(np.load(mp).astype(np.int64))
+            meta = json.loads((Path(data_dir) / 'mirror_meta.json').read_text())
+            self.cx = float(meta['cx_inch']) * 0.0254 / 4.0
     def __len__(self):
         return len(self.base)
     def __getitem__(self, i):
-        tf, ids, cf, aidx, ascal, y, grade, w, v, ang, ci = self.base[i]
-        ids = ids.clone(); ids[:, 0] += self.po; ids[:, 2] += self.so
+        b = self.base[i]
+        tf, ids, cf, aidx, ascal, y, grade, w, v, ang, ci = b[:11]
+        tf = tf.clone(); ids = ids.clone()
+        if self.perm is not None and np.random.rand() < self.mirror_aug:
+            tf[:, 0] = self.cx - tf[:, 0]
+            ids[:, 0] = self.perm[ids[:, 0]]
+        ids[:, 0] += self.po; ids[:, 2] += self.so
+        if self.ws != 1.0:
+            w = w * self.ws
         return (tf, ids, cf, aidx, ascal, y, grade, w, v, ang, ci)
 
 
@@ -41,40 +59,39 @@ def main():
     ap.add_argument('--ce-weight', type=float, default=0.3)
     ap.add_argument('--kilter-dir', default=str(ROOT / 'data/processed_v2'))
     ap.add_argument('--tension-dir', default=str(ROOT / 'data/cross/tension/processed'))
+    ap.add_argument('--moonboard-dir', default='')
     ap.add_argument('--pretrained', default='')
     ap.add_argument('--tag', default='mix')
     ap.add_argument('--save-model', default='')
-    ap.add_argument('--save-preds', default='')
-    ap.add_argument('--kilter-weight', type=float, default=1.0, help='multiply sample weights of Kilter rows')
+    ap.add_argument('--kilter-weight', type=float, default=1.0)
     ap.add_argument('--tension-weight', type=float, default=1.0)
+    ap.add_argument('--moon-weight', type=float, default=1.0)
+    ap.add_argument('--mirror-aug', type=float, default=0.0)
     args = ap.parse_args()
     torch.manual_seed(args.seed); np.random.seed(args.seed)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     torch.backends.cuda.matmul.allow_tf32 = True
 
-    def mk(d, split):
-        return KilterDataset(split, 5, 'sqrtlog', data_dir=d)
-    ktr, kva, kte = mk(args.kilter_dir, 'train'), mk(args.kilter_dir, 'val'), mk(args.kilter_dir, 'test')
-    ttr, tva, tte = mk(args.tension_dir, 'train'), mk(args.tension_dir, 'val'), mk(args.tension_dir, 'test')
-    NP = 692 + 303; NS = 4
-    ktr_b = BoardDataset(ktr, 0, 0); ttr_b = BoardDataset(ttr, 692, 2)
-    kva_b = BoardDataset(kva, 0, 0); tva_b = BoardDataset(tva, 692, 2)
-    kte_b = BoardDataset(kte, 0, 0); tte_b = BoardDataset(tte, 692, 2)
-    if args.kilter_weight != 1.0 or args.tension_weight != 1.0:
-        # wrap weights by monkeypatching w through Subset? simpler: scale inside a light wrapper
-        class WDS(Dataset):
-            def __init__(self, base, scale): self.base = base; self.s = scale
-            def __len__(self): return len(self.base)
-            def __getitem__(self, i):
-                it = list(self.base[i]); it[7] = it[7] * self.s; return tuple(it)
-        ktr_b = WDS(ktr_b, args.kilter_weight); ttr_b = WDS(ttr_b, args.tension_weight)
-    tr = ConcatDataset([ktr_b, ttr_b])
+    specs = [('kilter', args.kilter_dir, 692, args.kilter_weight),
+             ('tension', args.tension_dir, 303, args.tension_weight)]
+    if args.moonboard_dir:
+        specs.append(('moon', args.moonboard_dir, 140, args.moon_weight))
+    boards = []; po = 0; so = 0
+    for name, d, npids, ws in specs:
+        bd = {}
+        for split in ('train', 'val', 'test'):
+            raw = KilterDataset(split, 5, 'sqrtlog', data_dir=d)
+            bd[split] = BoardDataset(raw, po, so, ws if split == 'train' else 1.0,
+                                     mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
+        boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so))
+        po += npids; so += 2
+    NP, NS = po, so
     coll = KilterDataset.collate
+    tr = ConcatDataset([b['splits']['train'] for b in boards])
     dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=coll)
-    dl_kva = DataLoader(kva_b, batch_size=512, shuffle=False, collate_fn=coll)
-    dl_tva = DataLoader(tva_b, batch_size=512, shuffle=False, collate_fn=coll)
-    dl_kte = DataLoader(kte_b, batch_size=512, shuffle=False, collate_fn=coll)
-    dl_tte = DataLoader(tte_b, batch_size=512, shuffle=False, collate_fn=coll)
+    dl_val = {b['name']: DataLoader(b['splits']['val'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
+    dl_test = {b['name']: DataLoader(b['splits']['test'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
+    n_val = {b['name']: len(b['splits']['val']) for b in boards}
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
                        use_ids=True, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
@@ -113,19 +130,19 @@ def main():
             loss = loss + args.ce_weight * grade_ce(logits, b['y'], b['grade'], 0.0)
             opt.zero_grad(set_to_none=True); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
-        kv = evaluate(model, dl_kva, device, args.ce_weight); tv = evaluate(model, dl_tva, device, args.ce_weight)
-        comb = (kv['mae'] * len(kva) + tv['mae'] * len(tva)) / (len(kva) + len(tva))
+        vm = {b['name']: evaluate(model, dl_val[b['name']], device, args.ce_weight)['mae'] for b in boards}
+        comb = sum(vm[n] * n_val[n] for n in vm) / sum(n_val.values())
         if comb < best:
             best = comb; best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-            best_info = (ep, kv['mae'], tv['mae'], comb)
-        print(f"[{args.tag} s{args.seed}] ep{ep:02d} kva {kv['mae']:.3f} tva {tv['mae']:.3f} comb {comb:.3f} "
-              f"lr {sched.get_last_lr()[0]:.2e} ({time.time()-t0:.0f}s)", flush=True)
+            best_info = (ep, vm, comb)
+        print(f"[{args.tag} s{args.seed}] ep{ep:02d} " + ' '.join(f"{k} {v:.3f}" for k, v in vm.items())
+              + f" comb {comb:.3f} lr {sched.get_last_lr()[0]:.2e} ({time.time()-t0:.0f}s)", flush=True)
     model.load_state_dict(best_state)
-    kt = evaluate(model, dl_kte, device, args.ce_weight); tt = evaluate(model, dl_tte, device, args.ce_weight)
+    tm = {b['name']: evaluate(model, dl_test[b['name']], device, args.ce_weight) for b in boards}
     sec = time.time() - t0
-    print(f"[{args.tag} s{args.seed}] BEST ep{best_info[0]} | KILTER TEST mae {kt['mae']:.4f} exactV {kt['exact_v']:.4f} "
-          f"±1V {kt['within1_v']:.4f} | TENSION TEST mae {tt['mae']:.4f} exactV {tt['exact_v']:.4f} ±1V {tt['within1_v']:.4f} | "
-          f"params {n_params/1e6:.2f}M {sec:.0f}s", flush=True)
+    line = ' | '.join(f"{k.upper()} TEST mae {v['mae']:.4f} exactV {v['exact_v']:.4f} ±1V {v['within1_v']:.4f}"
+                      for k, v in tm.items())
+    print(f"[{args.tag} s{args.seed}] BEST ep{best_info[0]} | {line} | params {n_params/1e6:.2f}M {sec:.0f}s", flush=True)
     if args.save_model:
         torch.save(best_state, args.save_model); print('saved', args.save_model, flush=True)
     row = dict(tag=args.tag, seed=args.seed, dim=args.dim, layers=args.layers, heads=args.heads, ff_mult=4,
@@ -134,13 +151,19 @@ def main():
                qk_norm=0, swiglu=1, emb_norm=1, layerscale=0, attnres=1, shortconv=0, angle_film=0,
                pretrained=int(bool(args.pretrained)), freeze_encoder=0, coord_mode='abs', train_angle=-1,
                nll=0, test_scale_mean=None, exclude_ood=0, test_ood=0, params=n_params,
-               val_mae=best_info[3], val_within1_v=0.0, test_mae=kt['mae'], test_within1_id=kt['within1_id'],
-               test_exact_v=kt['exact_v'], test_within1_v=kt['within1_v'], sec=round(sec, 1),
-               mix=str(args.tag), tension_test_mae=tt['mae'], tension_test_exact_v=tt['exact_v'],
-               tension_test_within1_v=tt['within1_v'], val_kilter=best_info[1], val_tension=best_info[2])
+               val_mae=best_info[2], val_within1_v=0.0,
+               test_mae=tm['kilter']['mae'], test_within1_id=tm['kilter']['within1_id'],
+               test_exact_v=tm['kilter']['exact_v'], test_within1_v=tm['kilter']['within1_v'],
+               sec=round(sec, 1), mix=str(args.tag), mirror_aug=args.mirror_aug,
+               tension_test_mae=tm['tension']['mae'], tension_test_exact_v=tm['tension']['exact_v'],
+               tension_test_within1_v=tm['tension']['within1_v'],
+               moon_test_mae=tm['moon']['mae'] if 'moon' in tm else None,
+               moon_test_exact_v=tm['moon']['exact_v'] if 'moon' in tm else None,
+               moon_test_within1_v=tm['moon']['within1_v'] if 'moon' in tm else None,
+               val_kilter=best_info[1].get('kilter'), val_tension=best_info[1].get('tension'),
+               val_moon=best_info[1].get('moon'))
     jdir = ROOT / 'results/json'; jdir.mkdir(exist_ok=True)
     (jdir / f"{args.tag}_s{args.seed}_{int(time.time())}.json").write_text(json.dumps(row, indent=1))
-    import pandas as pd
     df = pd.DataFrame([row]); df.to_csv(ROOT / 'results/runs.csv', mode='a', header=False, index=False)
     print('saved results', flush=True)
 

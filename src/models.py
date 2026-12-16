@@ -95,7 +95,8 @@ class SetEncoder(nn.Module):
                  placement_dropout=0.0, use_ids=True, pool='cls_mean',
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
-                 nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS):
+                 nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
+                 angle_linear=False):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -103,6 +104,7 @@ class SetEncoder(nn.Module):
                         attnres=attnres, shortconv=shortconv, angle_film=angle_film,
                         use_mask_flag=use_mask_flag, nll=nll, use_grade_cond=use_grade_cond)
         self.use_grade_cond = use_grade_cond
+        self.angle_linear = angle_linear
         self.use_ids = use_ids
         self.nll = nll
         self.placement_dropout = placement_dropout
@@ -142,7 +144,7 @@ class SetEncoder(nn.Module):
         self.head = nn.Sequential(
             nn.LayerNorm(pooled_dim), nn.Linear(pooled_dim, dim), nn.GELU(), nn.Dropout(dropout),
             nn.Linear(dim, dim // 2), nn.GELU())
-        self.reg = nn.Linear(dim // 2, 2 if nll else 1)
+        self.reg = nn.Linear(dim // 2, 2 if (nll or angle_linear) else 1)
         self.cls_head = nn.Linear(dim // 2, N_BINS)
 
     def encode(self, tf, ids, cfeat, aidx, ascal, mask, masked=None, grade_idx=None):
@@ -208,6 +210,9 @@ class SetEncoder(nn.Module):
             p = h[:, 0]
         z = self.head(p)
         out = self.reg(z)
+        if self.angle_linear:
+            pred = out[:, 0] + out[:, 1] * ((ascal * 90.0 - 40.0) / 10.0)
+            return pred, torch.zeros(out.shape[0], device=out.device), self.cls_head(z)
         if self.nll:
             return out[:, 0], out[:, 1], self.cls_head(z)
         return out.squeeze(-1), torch.zeros(out.shape[0], device=out.device), self.cls_head(z)

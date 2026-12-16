@@ -176,6 +176,8 @@ src/
   tension2.sh         # Tension extra seeds + step-matched 10% few-shot
   gradecond_v2.sh     # grade-conditioned masked-hold pretraining + fine-tune
   build_cross.py      # Tension layout-9 processed dataset (cross-board)
+  build_board.py      # generic snapshot+catalog -> processed dataset (e.g. MoonBoard 2016)
+  mix_train.py        # joint Kilter+Tension(+MoonBoard) training, board-offset pid/set emb, mirror aug
   cross_eval.py       # zero-shot Kilter->Tension eval (hold-id embedding zeroed/mean)
   cross_sweep.sh      # Tension scratch / pretrained-init / few-shot runs
   check_memorization.py # train-val-test gap + near-duplicate leakage diagnostics
