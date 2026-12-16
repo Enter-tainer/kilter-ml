@@ -860,6 +860,24 @@ CLS+maskmean (`vision_dino_gray_cls_mask.npy`), (C) PCA-128 of board-z-normalize
   texture too); PCA-128 board kNN .846, color ridge R² even higher (.65–.80; PCA concentrates color variance)
   yet generalizes better → PCA helps via regularization/denoising, not explicit color removal.
 
+## Color-direction erasure attempt (user idea) + PCA dim sweep (2026-12-16)
+Linear color-probe direction removal (`src/debias_color_features.py`, `src/debias_color_whitened.py`,
+`src/debias_color_whitened_all.py`): fit ridge from features to 5 color stats [R,G,B,sat,bright], QR the
+coefficient matrix, project features onto orthogonal complement (P = I - QQ^T).
+- Raw feature space: projection removes only 0.8–3.5% variance and grasshopper color R² stays ~0.87–0.91 (train
+  boards barely drop because color is redundantly spread across many directions; 5-dim projection not enough).
+- After whitening (PCA-whiten on training boards), projection kills color linear predictability on training
+  boards (CV R² ≈ 0 / −0.18) but **not on held-out grasshopper** (R² 0.82–0.85; directions/within-board color
+  variation are board-specific; only global cross-board color mean is removed). All-board whitened fit also
+  leaves per-board within-board color R² .59–.99 (global overall R² ~0) — global linear probes capture between-
+  board palette, not within-board color.
+- Queued downstream LOO tests of the debiased feature files (hybrid PCA128 `_decolor` and `_wdecolor`); note
+  grayscale removal already hurt zero-shot (2.695 vs 2.052) → color is not pure nuisance; better options are
+  color-jitter/Reinhard normalization, adversarial color prediction (gradient reversal), or keep color + PCA
+  regularization.
+- PCA dim sweep (grasshopper LOO): PCA64 (79.3% var) in-domain Kilter 1.2859, zero-shot **2.4399** (worse than
+  PCA128 1.9104); PCA256 + decoy-target PCA128 queued/running.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
