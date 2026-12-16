@@ -368,6 +368,17 @@ role embedding with three independent binary signals (`is_start`, `is_finish`, `
 train with role-dropout augmentation (p~0.3–0.5 replace roles by ordinary-wall semantics) so one model
 handles fully-labelled boards and unlabelled gym walls. Code hook: `--role-mode` in dataset.py/train.py.
 
+## Mirror augmentation / mirror symmetry test
+Not used anywhere in training (legacy DB `holes.mirrored_hole_id` = 0 for layout 1; no mirrored Kilter layout).
+Checks:
+- Geometry: of 692 layout-1 placements only **512 (74%) have a left-right mirror partner** at x' = 144 − x
+  (centre x = 72 in); 180 unmatched (45 outside the 0–144 region of the 16x12 extension, 135 inside with no
+  symmetric placement). So flipping a whole climb is often not a valid Kilter problem.
+- Model: flipping test-token x (x' = W − x, distances unchanged) with the final v2 model gives MAE
+  **1.5844** vs 1.3079 original; mirrored+original TTA **1.3663** (pred diff mean 0.94, corr 0.959)
+  → the model genuinely uses left-right geometry; mirror is not a symmetry here, augmentation/TTA not useful.
+- (Tension layout 10 is explicitly a mirrored layout; those layouts could use true mirror pairs.)
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
