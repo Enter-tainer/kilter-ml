@@ -1017,6 +1017,16 @@ Per-board zero-shot ±1V: Kilter 58.4%, TB1 50.5%, TB2M 63.1%, TB2S 71.2%, decoy
 soill 53.3% (n=75), touchstone 42.4% (n=33). These numbers are now in `results/unseen_calibration_summary.csv`
 and the README LOO table; the previous summary table only printed MAE (omission was presentation-only).
 
+## DINO orientation probe (2026-12-16)
+Rotated 180 Kilter hold patches by 0/90/180/270°, extracted frozen DINOv2-small/DINOv3 ViT-S/16 mask-mean
+features, and ran a 4-way orientation linear probe with train/test split grouped by hold id (no hold seen at
+two orientations across splits). Results: DINOv2 4-way grouped accuracy **68.98%**, DINOv3 **70.37%**
+(chance 25%); cosine similarity of the same hold changes from 1.0 to 0.563 (DINOv2) / 0.683 (DINOv3)
+under 90° rotation. So frozen DINO mask-pooled features strongly encode orientation/opening direction, not
+rotation-invariant. Script `src/probe_dino_orientation.py`, JSON `results/dino_orientation_probe.json`.
+We have not directly probed grip type or "hold quality" because our boards lack those labels; DINO features
+already predict log hold diameter with CV R² 0.97-0.99 (CLS) and board/colour strongly.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
