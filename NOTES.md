@@ -925,6 +925,13 @@ covariance whitening also hurts. Summary of regularization attempts so far: only
 DINOv2 maskmean 2.052 / CLS 2.127; grayscale, color projection, jitter avg, balanced sampling, vis dropout,
 ZCA all worse. Next: scale FiLM on PCA128 + smaller model (dim64) to test capacity regularization.
 
+### ZCA decoy-target result
+7-board vis-only excluding decoy with per-board ZCA PCA128 features: in-domain Kilter 1.2906, TB1 1.3166,
+TB2M 1.1378, TB2S 1.1638, grasshopper 1.0927, soill 1.2876, touchstone 1.6665; zero-shot decoy **2.4981**
+vs mean 3.2948 — best decoy zero-shot so far (PCA128 2.8570, raw hybrid 2.7869, DINOv2 CLS 2.7137, maskmean
+2.8252). ZCA helps decoy but hurts grasshopper (2.2287 vs 1.9104) → target-dependent again; consider averaging
+PCA128 + PCA128-ZCA features/predictions, or evaluate on a third LOO board.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
