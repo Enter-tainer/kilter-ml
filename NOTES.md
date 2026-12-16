@@ -448,6 +448,10 @@ gym walls at negligible in-domain cost.
 - Full Tension data (no holdout, 21k train rows): pid 1.4957 vs pid+vision 1.4939 → neutral/tiny gain.
 - Model: `SetEncoder(vision_table=...)` adds a 32-d projection of the fixed per-placement feature table to
   every token (`vision_proj(vis_table[pid])`); no dataset/collate change.
+- SAM check (facebook/sam-vit-base, point prompt at each placement centre on the full composite, best of 3
+  masks by IoU/area): masks agree with the alpha-CC cutouts (mean IoU 0.923, only 0.3% <0.85; both single
+  clean holds, `scratch/tension_sam_compare.png`). Vision features from SAM-masked patches slightly worse
+  in the unseen-hold OOD test (pid+vis 1.7822 vs 1.7694; vis-only 1.8085 vs 1.7589) → keeping alpha-CC cuts.
 - Kilter still has no hold images (Aurora image source dead since 2026-03) → cross-board Kilter vision
   blocked; TB1→TB2 layouts 10/11 images exist (catalog `board_product_sizes_layouts_sets`) and the same
   patch pipeline applies (next step). Figure: `docs/figures/fig_vision_ood.png`
