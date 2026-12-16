@@ -279,6 +279,29 @@ Current best model: SetEncoder d128 L4 (SwiGLU, AttnRes, emb-norm, QK-norm off) 
 - Not done yet / open: hold-type visual embeddings, Kilter→Tension cross-board, grade-conditioned MLM /
   co-training, synthetic curved-wall pretraining, ordinal CDF / neighbor-soft distribution targets.
 
+
+## Cross-board: Kilter → Tension layout 9 (`build_cross.py`, `cross_eval.py`, `cross_sweep.sh`)
+
+Tension setup: snapshot tension/9 (72,868 climbs) + Aurora Tension DB (303 placements, layout 9; roles 1–4
+mapped by name; 4 sets -> hand/foot 0/1; angles differ: 40/30/20/45/35°). Cleaned 67,958 climbs; usable
+26,691 rows (train 21,416 / val 2,699 / test 2,576), same 1–39 grade scale, label mean 17.5±4.2.
+
+| setting | Tension test MAE | exactV | ±1V |
+|---|---|---|---|
+| mean predictor | 3.485 | — | — |
+| zero-shot Kilter model, pid=zero (all hold ids unknown) | 3.045 | 0.196 | 0.505 |
+| zero-shot Kilter model, pid=mean Kilter emb | 3.145 | 0.182 | 0.482 |
+| Tension from scratch (2 seeds) | 1.509 (1.487/1.531) | 0.390 | 0.799 |
+| + Kilter soft-MLM pretrain init (2 seeds) | 1.415 (1.419/1.411) | 0.389 | 0.823 |
+| + Kilter supervised final init (1 seed) | **1.342** | 0.409 | 0.842 |
+
+- Zero-shot (no Tension labels) barely beats mean predictor: different hold identities + layout → the
+  Kilter model does not transfer as-is.
+- Pretrained init helps: scratch 1.509 → MLM-encoder 1.415 (−0.09) → Kilter-supervised 1.342 (−0.17).
+  Caveat: Tension has only 21k train rows (vs 69k Kilter); salt with seed replicates before over-reading.
+- few-shot 5% runs were invalid: at 5% of rows with fixed 15 epochs there are only ~45 optimizer steps
+  (val MAE ~9–12). Rerun later with step-matched schedules (e.g. 300 epochs or fixed-steps).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

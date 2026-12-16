@@ -83,6 +83,15 @@ true differences with r≈0.68–0.69 (Δ MAE ≈1.17 id) — the angle slope is
 few labels (65–70°) stay worse (1.4–1.9 MAE); (4) leaving an angle completely out of training still fails
 (to be fixed via angle-normalized difficulty or smooth/monotonic curve parametrisation).
 
+
+## Cross-board: Kilter → Tension (first results)
+Tension layout 9 built with `src/build_cross.py` (72,868 climbs → 67,958 cleaned, 303 placements,
+26,691 usable climb×angle rows). Zero-shot Kilter model (no Tension labels, pid embedding zeroed) gets
+test MAE 3.045 (mean predictor 3.485, in-domain Tension from scratch 1.509) → no zero-shot transfer.
+But **initialising from Kilter pretraining helps Tension fine-tuning**: scratch 1.509 → soft-MLM encoder
+init 1.415 → Kilter supervised init 1.342 (n=2/2/1 seeds). 5% few-shot runs were invalid (too few
+optimizer steps at fixed epochs) and need a step-matched rerun.
+
 ## Suggested next steps
 1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) so the model transfers
    to Tension / MoonBoard (Tension snapshot tension/9 is available, 7.3万 climbs).

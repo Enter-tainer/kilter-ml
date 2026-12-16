@@ -11,5 +11,6 @@ __pycache__/
 scratch/
 refs/
 
-# raw sweep logs (per-run JSON metrics are kept in results/json/)
-results/*.logresults/runs.csv
+# raw logs & mixed-schema legacy csv (results/json/ is the source of truth)
+results/*.log
+results/runs.csv

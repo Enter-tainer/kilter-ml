@@ -14,21 +14,25 @@ ANGLE2IDX = {int(a): i for i, a in enumerate(ANGLES)}
 
 class KilterDataset(Dataset):
     def __init__(self, split='train', min_asc=5, weighting='sqrtlog', ood_mode='all',
-                 coord_mode='abs', angles=None):
-        # load once, share across instances via class cache
-        if not hasattr(KilterDataset, '_cache'):
-            tok = np.load(OUT / 'tokens.npz')
-            KilterDataset._cache = dict(
+                 coord_mode='abs', angles=None, data_dir=None):
+        # load once per data_dir, share across instances via class cache
+        data_dir = Path(data_dir) if data_dir else OUT
+        if not hasattr(KilterDataset, '_caches'):
+            KilterDataset._caches = {}
+        key = str(data_dir)
+        if key not in KilterDataset._caches:
+            tok = np.load(data_dir / 'tokens.npz')
+            KilterDataset._caches[key] = dict(
                 off=tok['offsets'],
                 pid=tok['placement'].astype(np.int64),
                 role=tok['role'].astype(np.int64),
                 sid=tok['set_id'].astype(np.int64),
-                tfeat=np.load(OUT / 'token_feats.npy'),
-                cfeat=np.load(OUT / 'climb_feats.npy'),
-                climbs=pd.read_parquet(OUT / 'climbs.parquet'),
-                samples=pd.read_parquet(OUT / 'samples.parquet'),
+                tfeat=np.load(data_dir / 'token_feats.npy'),
+                cfeat=np.load(data_dir / 'climb_feats.npy'),
+                climbs=pd.read_parquet(data_dir / 'climbs.parquet'),
+                samples=pd.read_parquet(data_dir / 'samples.parquet'),
             )
-        c = KilterDataset._cache
+        c = KilterDataset._caches[key]
         self.coord_mode = coord_mode
         s = c['samples']
         m = (s.split == split) & (s.label_valid == 1) & (s.ascensionist_count >= min_asc)
@@ -89,11 +93,12 @@ class KilterDataset(Dataset):
                 torch.tensor(self.grade[i], dtype=torch.long),
                 torch.tensor(self.w[i], dtype=torch.float32),
                 torch.tensor(self.vgrade[i], dtype=torch.float32),
-                torch.tensor(ang, dtype=torch.long))
+                torch.tensor(ang, dtype=torch.long),
+                torch.tensor(int(ci), dtype=torch.long))
 
     @staticmethod
     def collate(batch):
-        tfs, ids, cfs, aidx, ascal, ys, gs, ws, vs, angs = zip(*batch)
+        tfs, ids, cfs, aidx, ascal, ys, gs, ws, vs, angs, cis = zip(*batch)
         lens = torch.tensor([len(t) for t in tfs])
         L = int(lens.max())
         B = len(batch)
@@ -106,5 +111,5 @@ class KilterDataset(Dataset):
             tf=tf, ids=idt, cfeat=torch.stack(cfs),
             aidx=torch.stack(aidx), ascal=torch.stack(ascal),
             y=torch.stack(ys), grade=torch.stack(gs), w=torch.stack(ws), v=torch.stack(vs),
-            angle=torch.stack(angs), mask=mask, lens=lens,
+            angle=torch.stack(angs), climb_idx=torch.stack(cis), mask=mask, lens=lens,
         )

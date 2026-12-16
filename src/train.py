@@ -73,6 +73,19 @@ def evaluate(model, loader, device, ce_w, nll=False):
     return m
 
 
+@torch.no_grad()
+def collect(model, loader, device):
+    model.eval()
+    P, Y, CI, A = [], [], [], []
+    for b in loader:
+        b = {k: v.to(device) for k, v in b.items()}
+        p, _, _ = model(b['tf'], b['ids'], b['cfeat'], b['aidx'], b['ascal'], b['mask'])
+        P.append(p.cpu().numpy()); Y.append(b['y'].cpu().numpy())
+        CI.append(b['climb_idx'].cpu().numpy()); A.append(b['angle'].cpu().numpy())
+    return dict(pred=np.concatenate(P), y=np.concatenate(Y),
+                climb_idx=np.concatenate(CI), angle=np.concatenate(A))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dim', type=int, default=128)
@@ -106,6 +119,11 @@ def main():
     ap.add_argument('--coord-mode', type=str, default='abs', choices=['abs', 'rel', 'world3d'])
     ap.add_argument('--train-angle', type=int, default=-1)
     ap.add_argument('--nll', action='store_true', help='heteroscedastic Laplace NLL regression head')
+    ap.add_argument('--data-dir', type=str, default='')
+    ap.add_argument('--frac-train', type=float, default=1.0)
+    ap.add_argument('--save-preds', type=str, default='')
+    ap.add_argument('--save-model', type=str, default='')
+    ap.add_argument('--eval-train', action='store_true')
     ap.add_argument('--tag', type=str, default='')
     ap.add_argument('--allow-tf32', action='store_true')
     args = ap.parse_args()
@@ -117,13 +135,18 @@ def main():
 
     tmode = 'exclude' if args.exclude_ood else 'all'
     t_ang = [args.train_angle] if args.train_angle >= 0 else None
+    ddir = args.data_dir or None
     tr = KilterDataset('train', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang)
+                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir)
     va = KilterDataset('val', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang)
+                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir)
     te = KilterDataset('test', args.min_asc, args.weighting,
                        ood_mode='only' if args.test_ood else tmode,
-                       coord_mode=args.coord_mode)
+                       coord_mode=args.coord_mode, data_dir=ddir)
+    if args.frac_train < 1.0:
+        rng_ = np.random.default_rng(args.seed)
+        idx_ = rng_.choice(len(tr), size=max(256, int(len(tr) * args.frac_train)), replace=False)
+        tr = torch.utils.data.Subset(tr, idx_.tolist())
     dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=KilterDataset.collate,
                        num_workers=0, drop_last=False)
     dl_va = DataLoader(va, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
@@ -198,6 +221,22 @@ def main():
           f"±1id {tm['within1_id']:.4f} exactV {tm['exact_v']:.4f} ±1V {tm['within1_v']:.4f} | "
           f"params {n_params/1e6:.2f}M {sec:.0f}s", flush=True)
     print('  test per-angle:', {k: v for k, v in tm['per_angle'].items()}, flush=True)
+    if args.save_model:
+        torch.save(best_state, args.save_model)
+        print('saved model', args.save_model, flush=True)
+    if args.save_preds:
+        dl_tr_ev = DataLoader(tr, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
+        out = {}
+        for nm, dl_ in [('train', dl_tr_ev), ('val', dl_va), ('test', dl_te)]:
+            c = collect(model, dl_, device)
+            for k, v in c.items():
+                out[f'{nm}_{k}'] = v
+        np.savez(args.save_preds, **out)
+        print('saved preds', args.save_preds, flush=True)
+    if args.eval_train:
+        trm = evaluate(model, DataLoader(tr, batch_size=512, shuffle=False,
+                                         collate_fn=KilterDataset.collate), device, args.ce_weight, args.nll)
+        print(f"  train-eval mae {trm['mae']:.4f} ±1V {trm['within1_v']:.4f} exactV {trm['exact_v']:.4f}", flush=True)
 
     RESULTS.parent.mkdir(parents=True, exist_ok=True)
     row = dict(tag=args.tag, seed=args.seed, dim=args.dim, layers=args.layers, heads=args.heads,
