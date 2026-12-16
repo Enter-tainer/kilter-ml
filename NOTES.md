@@ -998,6 +998,18 @@ Release assets in `release/` (gitignored, uploaded to GitHub release v1.0.0): `k
 README rewritten from scratch around vision-only design, final results, LOO/calibration story, what didn't work,
 release usage, reproduction commands, limitations; new figure `docs/figures/fig_release_v1.png`.
 
+## Board-centered labels (`--center-y`) experiment: negative/mixed (2026-12-16)
+Tried removing board offset at source: subtract each training board's mean difficulty from y (drop grade CE,
+ce_weight 0) so the model predicts relative difficulty; calibrate a per-board offset on target with k reference
+grades. LOO grasshopper & decoy (PCA128+FiLM, seed0):
+- grasshopper: pred corr 0.734 (baseline ~.81-.83), oracle bias-corrected 2.013 (baseline 1.688),
+  k=20 offset 2.057 (baseline 1.725) → worse
+- decoy: corr 0.714 (baseline .68-.70), oracle bias-corrected 2.143 (baseline 2.30), k=20 2.183 (baseline 2.336)
+  → slightly better
+- mean of the two: k=20 2.120 vs baseline 2.030 → no overall gain; keeping absolute labels + post-hoc offset
+  calibration is better. `--center-y` flag kept in mix_train.py; `src/vis_center_sweep.sh`,
+  `results/unseen_calibration_centered.csv`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

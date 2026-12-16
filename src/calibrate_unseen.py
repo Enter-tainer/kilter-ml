@@ -6,7 +6,7 @@ For each LOO model: compute predictions on target test + train splits, then repo
 - k-label calibration: sample k labeled target climbs (train rows), estimate constant offset
   (and affine fit), apply to test; average over random draws.
 """
-import json
+import argparse, json
 from pathlib import Path
 import numpy as np, pandas as pd, torch
 from torch.utils.data import DataLoader, Subset
@@ -79,6 +79,11 @@ def load_model(t, ckpt, target_dir, np_base, vision_file):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ckpt-pattern', default='ckpt/mix_loo_{name}_pca128_s0.pt')
+    ap.add_argument('--vision-pattern', default='vision_hybrid_pca128_loo{t}.npy')
+    ap.add_argument('--out', default='results/unseen_calibration_summary.csv')
+    args = ap.parse_args()
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     rng = np.random.default_rng(0)
     ks = [1, 2, 5, 10, 20, 50, 100]
@@ -86,10 +91,10 @@ def main():
     summary = {}
     for t, (name, d) in enumerate(zip(NAMES, DIRS)):
         npl = PLACES[t]; NP = TOTAL - npl
-        ckpt = ROOT / f'ckpt/mix_loo_{name}_pca128_s0.pt'
+        ckpt = ROOT / args.ckpt_pattern.format(name=name, t=t)
         if not ckpt.exists():
             print('missing ckpt', ckpt); continue
-        model = load_model(t, ckpt, d, NP, f'vision_hybrid_pca128_loo{t}.npy').to(dev).eval()
+        model = load_model(t, ckpt, d, NP, args.vision_pattern.format(t=t, name=name)).to(dev).eval()
         ds_tr = KilterDataset('train', 5, 'sqrtlog', data_dir=str(d))
         ds_te = KilterDataset('test', 5, 'sqrtlog', data_dir=str(d))
         tr_w = BoardDataset(ds_tr, NP, 0); te_w = BoardDataset(ds_te, NP, 0)
@@ -121,7 +126,7 @@ def main():
         all_rows.append(row)
         print(name, json.dumps({kk: row[kk] for kk in ['zero_shot', 'test_bias', 'corr', 'oracle_bias_corrected', 'oracle_affine', 'off_k5', 'off_k20', 'off_k100', 'aff_k20'] if kk in row}), flush=True)
     df = pd.DataFrame(all_rows)
-    df.to_csv(ROOT / 'results/unseen_calibration_summary.csv', index=False)
+    df.to_csv(ROOT / args.out, index=False)
     print('\nMEANS:')
     print(df[['zero_shot', 'oracle_bias_corrected', 'oracle_affine', 'off_k5', 'off_k20', 'off_k100', 'aff_k20']].mean().round(4).to_string())
 

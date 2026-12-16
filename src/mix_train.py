@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BoardDataset(Dataset):
     """Wrap a KilterDataset, offsetting placement/set ids so boards get disjoint embeddings."""
-    def __init__(self, base, pid_offset=0, set_offset=0, weight_scale=1.0, mirror_aug=0.0, data_dir=''):
+    def __init__(self, base, pid_offset=0, set_offset=0, weight_scale=1.0, mirror_aug=0.0, data_dir='', y_shift=0.0):
         self.base = base; self.po = pid_offset; self.so = set_offset
-        self.ws = weight_scale; self.mirror_aug = mirror_aug
+        self.ws = weight_scale; self.mirror_aug = mirror_aug; self.y_shift = y_shift
         self.perm = None; self.cx = 0.0
         mp = Path(data_dir) / 'mirror_perm.npy' if data_dir and mirror_aug > 0 else None
         if mp is not None and mp.exists():
@@ -37,6 +37,8 @@ class BoardDataset(Dataset):
         ids[:, 0] += self.po; ids[:, 2] += self.so
         if self.ws != 1.0:
             w = w * self.ws
+        if self.y_shift != 0.0:
+            y = y - self.y_shift
         return (tf, ids, cf, aidx, ascal, y, grade, w, v, ang, ci)
 
 
@@ -75,6 +77,7 @@ def main():
     ap.add_argument('--geom-radius', action='store_true', help='use surface distances (center dist - r_i - r_j) for neighbour features in tokens')
     ap.add_argument('--balanced-boards', action='store_true', help='sample boards equally (inverse board size weights) instead of proportional to dataset size')
     ap.add_argument('--vis-dropout', type=float, default=0.0, help='dropout on the projected visual token features')
+    ap.add_argument('--center-y', action='store_true', help='subtract each board train mean difficulty from y (learn board-invariant relative difficulty)')
     ap.add_argument('--vision-file', default='vision_dino.npy', help='per-placement vision feature filename inside each data dir')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
@@ -128,14 +131,15 @@ def main():
             return Subset(raw, np.nonzero(keep)[0].tolist())
         bd = {}
         so_eff = 0 if args.vision_only else so
+        yshift = float(raws['train'].y.mean()) if args.center_y else 0.0
         for split in ('train', 'val'):
             bd[split] = BoardDataset(mk_base(split, False), po, so_eff, ws if split == 'train' else 1.0,
-                                     mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
+                                     mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d, y_shift=yshift)
         bd['test_seen'] = BoardDataset(mk_base('test', False), po, so_eff, 1.0,
-                                       mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
+                                       mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d, y_shift=yshift)
         bd['test'] = bd['test_seen']
         if unseen is not None:
-            bd['test_ood'] = BoardDataset(mk_base('test', True), po, so_eff, 1.0, data_dir=d)
+            bd['test_ood'] = BoardDataset(mk_base('test', True), po, so_eff, 1.0, data_dir=d, y_shift=yshift)
         if args.vision:
             vp = Path(d) / args.vision_file
             if vp.exists():
