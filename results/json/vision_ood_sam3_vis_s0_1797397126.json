@@ -1,0 +1,15 @@
+{
+ "tag": "vision_ood_sam3_vis",
+ "mode": "vis",
+ "unseen": 12,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6239771842956543,
+ "test_seen_mae": 1.6844292879104614,
+ "test_seen_n": 1385,
+ "test_ood_mae": 1.7271186113357544,
+ "test_ood_exact_v": 0.40134340890008396,
+ "test_ood_within1_v": 0.7674223341729639,
+ "test_ood_n": 1191,
+ "sec": 18.0
+}

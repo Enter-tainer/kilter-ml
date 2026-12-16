@@ -452,6 +452,14 @@ gym walls at negligible in-domain cost.
   masks by IoU/area): masks agree with the alpha-CC cutouts (mean IoU 0.923, only 0.3% <0.85; both single
   clean holds, `scratch/tension_sam_compare.png`). Vision features from SAM-masked patches slightly worse
   in the unseen-hold OOD test (pid+vis 1.7822 vs 1.7694; vis-only 1.8085 vs 1.7589) → keeping alpha-CC cuts.
+- SAM3 (local service `~/projects/sam-local`, port 8089, `Sam3TrackerModel` bf16; .venv was missing → `uv sync`
+  restored it & `systemctl --user start sam3.service`): box prompts fail on small screw-on foot holds (mask =
+  whole box/background); **point prompts at the placement centre** work: 303/303 valid, predicted IoU mean
+  0.924, mask-vs-alpha-CC patch IoU **0.931** (median 0.938, only 3% <0.85), all single clean holds
+  (`scratch/tension_sam3_points_compare.png`). DINOv2 on SAM3-point patches, OOD experiment: pid+vis
+  1.8259 / seen 1.7109; **vis-only OOD 1.7271 (best; seen 1.6844)** vs alpha-CC 1.7589 / SAM1 1.8085.
+  → SAM3 point masks give the best vis-only OOD (within noise of alpha-CC); keep both (`hold_patches96_sam3_pts.npz`,
+  `vision_dino_sam3.npy`).
 - Kilter still has no hold images (Aurora image source dead since 2026-03) → cross-board Kilter vision
   blocked; TB1→TB2 layouts 10/11 images exist (catalog `board_product_sizes_layouts_sets`) and the same
   patch pipeline applies (next step). Figure: `docs/figures/fig_vision_ood.png`
