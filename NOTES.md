@@ -815,6 +815,20 @@ cross-board transfer; decoy-target hybrid running.
 **grasshopper 1.0418**, soill **1.0316**, touchstone 1.4399; zero-shot decoy **2.7869** vs mean 3.2948
 (DINOv2 maskmean 2.8252, CLS 2.7137, DINOv3 3.1550). Hybrid preserves in-domain gains + decent transfer.
 
+## Does DINO size info come from the central bolt/screw hole? + tight-crop test (2026-12-16)
+`src/dino_hole_probe.py`: DINOv2 CLS linear-probe CV R² for log(equivalent diameter) after occluding the central
+disk (grey 115), and when keeping ONLY the central disk:
+- Kilter: original 0.972; occlude r=6/10/14/18 px: 0.972/0.981/0.976/0.972 (no drop!); centre-only r=4/8/12:
+  0.438/0.661/0.829
+- Grasshopper: original 0.975; occluded 0.981/0.982/0.982/0.950; centre-only 0.162/0.453/0.703
+- Tension: original 0.993; occluded 0.991/0.994/0.993/0.996; centre-only 0.916/0.962/0.966
+→ The centre hole contains some size scale (especially Tension) but is NOT the source: full-hold silhouette at
+fixed physical crop still nearly perfectly determines size. Tight-crop (bbox-normalized shape) + scale FiLM
+(`vision_dino2_tight_cls.npy`, 7-board LOO): Kilter 1.2812, TB1 1.2867, TB2M 1.1182, TB2S 1.1671, decoy 1.1489,
+soill 1.1203, touchstone 1.4861; zero-shot grasshopper **2.4739** (worse than fixed-crop film 2.0687) → keep
+fixed-physical-crop patches; removing size from the image loses more than FiLM scale restores. Tight-cls-alone
+run still in progress.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
