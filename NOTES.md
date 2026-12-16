@@ -613,6 +613,19 @@ Conclusion: a board not seen during training cannot be zero-shot graded from geo
 (pid) + board conditioning carry the signal. Practical route for new board remains labels → fine-tune / mix
 (earlier Tension few-shot/fine-tune numbers).
 
+## Leave-one-board-out few-shot curve (`src/fewshot_unseen_board.py`)
+Start from the 7-board mix checkpoint (no grasshopper), add 466 new pid rows + 2 new set rows (rand init),
+fine-tune full model 200 steps (batch 64, lr 1e-3 cosine) on a fraction of grasshopper train climbs (val early-
+stop every 50 steps), test on grasshopper test (n=686). Mean-pred baseline 3.1005, zero-shot 3.0657.
+- 1% climbs (30 climbs / 64 rows): **2.1015** (exactV 0.322, ±1V 0.671)
+- 3% (89 / 163): **1.9211**
+- 5% (149 / 320): **1.7182**
+- 10% (297 / 587): **1.4445**
+- 25% (743 / 1492): **1.3117** (exactV 0.434, ±1V 0.848)
+- reference: grasshopper in the full 8-board mix (100%, 5,702 rows, joint training) = 1.11
+→ A few hundred labelled samples (~5-10% of a small board) already recover most of the gap; new-board onboarding
+is practical via fine-tune/mix, zero-shot is not.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

@@ -1,0 +1,6 @@
+tag,init,frac,n_climbs,n_rows,steps,best_step,val_mae,test_mae,exact_v,within1_v
+loo_grasshopper,rand,0.01,30,64,200,50,2.2507,2.1015,0.3222,0.6706
+loo_grasshopper,rand,0.03,89,163,200,200,1.9016,1.9211,0.3207,0.7143
+loo_grasshopper,rand,0.05,149,320,200,200,1.7968,1.7182,0.3455,0.7551
+loo_grasshopper,rand,0.1,297,587,200,150,1.5347,1.4445,0.3834,0.812
+loo_grasshopper,rand,0.25,743,1492,200,150,1.4468,1.3117,0.4344,0.8484

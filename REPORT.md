@@ -170,6 +170,10 @@ still saw all climbs unlabeled (caveat).
 (zero) / 4.2010 (mean) vs mean baseline 3.1005, in-mix 1.11 → zero-shot on an unseen board fails; need labels
 for fine-tune/mix. (`src/eval_unseen_board.py`)
 
+## Unseen-board few-shot curve (grasshopper, LOO checkpoint)
+Zero-shot 3.07 → 1% climbs 2.10 → 3% 1.92 → 5% 1.72 → 10% 1.44 → 25% 1.31 (full-mix reference 1.11; mean 3.10).
+Fine-tuning an LOO 7-board model with new pid/set rows recovers usable accuracy from a few hundred labels.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
