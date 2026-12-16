@@ -1,0 +1,15 @@
+{
+ "tag": "vision_ood_pid",
+ "mode": "pid",
+ "unseen": 12,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6798059940338135,
+ "test_seen_mae": 1.7187750339508057,
+ "test_seen_n": 1385,
+ "test_ood_mae": 2.623565196990967,
+ "test_ood_exact_v": 0.24685138539042822,
+ "test_ood_within1_v": 0.6188077246011755,
+ "test_ood_n": 1191,
+ "sec": 18.9
+}

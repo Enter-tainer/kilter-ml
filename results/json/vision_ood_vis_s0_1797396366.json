@@ -1,0 +1,15 @@
+{
+ "tag": "vision_ood_vis",
+ "mode": "vis",
+ "unseen": 12,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6519854068756104,
+ "test_seen_mae": 1.6778944730758667,
+ "test_seen_n": 1385,
+ "test_ood_mae": 1.758935809135437,
+ "test_ood_exact_v": 0.3677581863979849,
+ "test_ood_within1_v": 0.7808564231738035,
+ "test_ood_n": 1191,
+ "sec": 16.4
+}

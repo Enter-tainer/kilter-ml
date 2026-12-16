@@ -428,10 +428,30 @@ p=0.5 during training. Result (seed0): full-role test **1.3119** (baseline 1.307
 heuristic-trained model 1.3622. Robust across role modes: no_foot_role 1.3963, no_startfinish 1.4636,
 no_roles 1.5370 (baseline model: 2.00 / 1.78 / 2.18). One model now works for labelled boards & unlabelled
 gym walls at negligible in-domain cost.
-### Todo 2 — hold visual embedding: blocked (asset issue)
-Kilter hold photos source is dead (2026-03); Tension `boardlib images tension` yields 44 **board-layer set
-renders** (1080×1665 RGBA PNGs per size/set), not per-hold crops; segmenting holds + mapping to placement
-ids and a Kilter counterpart still needs a new image source/render pipeline. Deferred.
+### Todo 2 — hold visual embedding (Tension): DINOv2 hold patches close the unseen-hold gap
+- Asset: Tension `boardlib images tension` has 44 set-layer renders. For layout 9 / product size 1
+  (Full Wall, edges 0..96in×0..156in) files `1.png..4.png` (sets 8..11) are 1080×1755 RGBA = 11.25 px/in;
+  mapping px=x/96·W, py=(156−y)/156·H hits alpha>0 at **100% of the 303 placement centres**.
+- `src/make_tension_patches.py`: composite 4 layers, crop 96×96px (~8.5in) per placement, keep only the
+  alpha component connected to the centre (removes neighbour holds), composite over neutral gray.
+  `src/dino_hold_feats.py`: DINOv2-small (`facebook/dinov2-small`, transformers, 112×112, CLS 384-d,
+  dimension-standardised) → `data/cross/tension/processed/vision_dino.npy` [303,384]. kNN sanity: nearest
+  patches are the same hold shape (half-moons cluster with half-moons, etc.).
+- **Unseen-hold OOD experiment** (`src/vision_train.py`): hold out 12/303 placements (seed 0) from
+  train/val; train on 11,769 seen-climb rows; test split seen 1,385 / OOD 1,191 rows (climbs with ≥1
+  unseen hold); unseen pid rows zeroed in `pid_emb` (unknown hold = zero vector); scratch d128×4, 15ep:
+  - pid only:     seen **1.7188** / OOD **2.6236** (exactV .247, ±1V .619)
+  - pid + vision: seen **1.7145** / OOD **1.7694** (exactV .383, ±1V .750)
+  - vision only:  seen **1.6779** / OOD **1.7589** (exactV .368, ±1V .781)
+  → visual embedding removes ~0.85 MAE of the unseen-hold penalty (OOD ≈ seen level); vision-only even
+  beats pid on seen climbs in this low-data regime.
+- Full Tension data (no holdout, 21k train rows): pid 1.4957 vs pid+vision 1.4939 → neutral/tiny gain.
+- Model: `SetEncoder(vision_table=...)` adds a 32-d projection of the fixed per-placement feature table to
+  every token (`vision_proj(vis_table[pid])`); no dataset/collate change.
+- Kilter still has no hold images (Aurora image source dead since 2026-03) → cross-board Kilter vision
+  blocked; TB1→TB2 layouts 10/11 images exist (catalog `board_product_sizes_layouts_sets`) and the same
+  patch pipeline applies (next step). Figure: `docs/figures/fig_vision_ood.png`
+  (`scripts/make_vision_figure.py`).
 ### Todo 3 — angle-normalised parametrisation (`--angle-param linear`)
 pred = base + slope·(angle−40)/10 (base & slope from the same pooled head). Held-out angle 30° (train/val
 without 30°): standard angle-embedding **2.1226** → linear **1.6073** (exactV 25.3→34.8%, ±1V 63.6→76.7%);

@@ -117,7 +117,10 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
   baseline model → role-optional single model works on unlabelled gym walls.
 - Angle-normalised head (`--angle-param linear`): unseen 30° 2.1226 → 1.6073; in-domain 1.3146.
 - Interval target from Boardsesh grades interval (`--interval-loss`): 1.3160, no gain.
-- Hold visual embedding deferred (no Kilter images; Tension images are board-layer renders, not crops).
+- Hold visual embedding (Tension): cropped per-hold 96×96 patches from the set-layer renders (100% of 303
+  centres aligned), DINOv2-small 384-d features; unseen-hold OOD MAE 2.6236 (pid) → **1.7694** (pid+vis) /
+  **1.7589** (vis only), seen unchanged (1.7188→1.7145/1.6779); full-data in-domain 1.4957 → 1.4939.
+  Kilter vision still blocked (no images); TB2 layouts 10/11 images available for TB1→TB2 transfer next.
 
 ## Suggested next steps
 1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) — blocked on asset source (no Kilter images; Tension images are full-board set renders).

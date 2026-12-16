@@ -96,16 +96,21 @@ class SetEncoder(nn.Module):
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
-                 angle_linear=False):
+                 angle_linear=False, vision_table=None):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
                         qk_norm=qk_norm, swiglu=swiglu, emb_norm=emb_norm, layerscale=layerscale,
                         attnres=attnres, shortconv=shortconv, angle_film=angle_film,
-                        use_mask_flag=use_mask_flag, nll=nll, use_grade_cond=use_grade_cond)
+                        use_mask_flag=use_mask_flag, nll=nll, use_grade_cond=use_grade_cond,
+                        use_vision=vision_table is not None)
         self.use_grade_cond = use_grade_cond
         self.angle_linear = angle_linear
         self.use_ids = use_ids
+        self.use_vision = vision_table is not None
+        if self.use_vision:
+            self.register_buffer('vis_table', vision_table.float())
+            self.vis_proj = nn.Linear(int(vision_table.shape[1]), 32)
         self.nll = nll
         self.placement_dropout = placement_dropout
         self.pool = pool
@@ -116,7 +121,7 @@ class SetEncoder(nn.Module):
         self.role_emb = nn.Embedding(N_ROLES, 16)
         self.set_emb = nn.Embedding(n_sets, 8)
         self.pid_emb = nn.Embedding(n_placements, 32) if use_ids else None
-        tok_in = 6 + 16 + 8 + (32 if use_ids else 0) + (1 if use_mask_flag else 0)
+        tok_in = 6 + 16 + 8 + (32 if use_ids else 0) + (1 if use_mask_flag else 0) + (32 if self.use_vision else 0)
         self.emb_norm = nn.LayerNorm(tok_in) if emb_norm else None
         self.tok_proj = nn.Linear(tok_in, dim)
 
@@ -160,6 +165,8 @@ class SetEncoder(nn.Module):
             if masked is None:
                 masked = torch.zeros(ids.shape[0], ids.shape[1], dtype=torch.bool, device=ids.device)
             parts.append(masked.unsqueeze(-1).to(tf.dtype))
+        if self.use_vision:
+            parts.append(self.vis_proj(self.vis_table[ids[..., 0]]))
         e = torch.cat(parts, dim=-1)
         if masked is not None:
             e = e * (~masked).unsqueeze(-1).to(e.dtype)

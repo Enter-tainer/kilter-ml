@@ -1,0 +1,12 @@
+{
+ "tag": "vision_full_pid+vis",
+ "mode": "full_pid+vis",
+ "unseen": 0,
+ "seed": 0,
+ "val_mae": 1.488769292831421,
+ "test_mae": 1.4938853979110718,
+ "test_exact_v": 0.3936335403726708,
+ "test_within1_v": 0.8020186335403726,
+ "n_test": 2576,
+ "sec": 30.4
+}
