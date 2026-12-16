@@ -353,6 +353,21 @@ uses unknown (24). On v2 data: pretrain place_acc 7.6% (vs 8.5% unconditional), 
   matches the twin-label noise; 24-bin CE head already gives a predictive distribution (used for ±1 V bands).
   A true vote-distribution target would need per-user ascent grades (not in shared snapshots).
 
+## Role semantics and role-label ablations (generalisation to ordinary walls)
+Kilter/Tension roles: `start` / `middle` (hand) / `finish` / `foot` — 'foot' is really **foot-only**
+(cannot be a hand hold); start/middle/finish are hand-usable. Ordinary gym walls usually have no hand/foot
+distinction (all holds hand+foot), only tape for the start (1–2 holds or a start zone) and a top/finish
+(maybe none). Tested on v2 (seed 0, baseline full roles 1.3079):
+- no_foot_role (foot-only → hand-usable; keep start/finish): **1.3457** (+0.038)
+- no_startfinish (keep foot-only): **1.3198** (+0.012)
+- no_roles (all tokens hand, no start/finish): **1.3570** (+0.049)
+- heuristic (2 lowest holds = start, highest hold = finish, no foot-only): **1.3622** (+0.054)
+→ role information is worth only ~0.04–0.05 MAE (4%): making it optional is cheap. Plan: replace the 4-way
+role embedding with three independent binary signals (`is_start`, `is_finish`, `is_foot_only`) with an
+`unknown`/masked state; recompute nearest-hand/foot distances from `hand_usable` / `foot_usable` sets;
+train with role-dropout augmentation (p~0.3–0.5 replace roles by ordinary-wall semantics) so one model
+handles fully-labelled boards and unlabelled gym walls. Code hook: `--role-mode` in dataset.py/train.py.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

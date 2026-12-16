@@ -14,7 +14,7 @@ ANGLE2IDX = {int(a): i for i, a in enumerate(ANGLES)}
 
 class KilterDataset(Dataset):
     def __init__(self, split='train', min_asc=5, weighting='sqrtlog', ood_mode='all',
-                 coord_mode='abs', angles=None, data_dir=None):
+                 coord_mode='abs', angles=None, data_dir=None, role_mode='full'):
         # load once per data_dir, share across instances via class cache
         data_dir = Path(data_dir) if data_dir else OUT
         if not hasattr(KilterDataset, '_caches'):
@@ -34,6 +34,7 @@ class KilterDataset(Dataset):
             )
         c = KilterDataset._caches[key]
         self.coord_mode = coord_mode
+        self.role_mode = role_mode
         s = c['samples']
         m = (s.split == split) & (s.label_valid == 1) & (s.ascensionist_count >= min_asc)
         if angles is not None:
@@ -86,6 +87,32 @@ class KilterDataset(Dataset):
                 tf[:, 0] = xr
                 tf[:, 1] = yr * np.cos(th)   # gravity-vertical component along wall
                 tf[:, 5] = yr * np.sin(th)   # normal (out-of-wall) component; replaces y-rank
+        if self.role_mode != 'full':
+            roles = ids[:, 1].copy()
+            if self.role_mode == 'no_roles':
+                roles[:] = 1
+            elif self.role_mode == 'no_foot_role':
+                roles[roles == 3] = 1
+            elif self.role_mode == 'no_startfinish':
+                roles[(roles == 0) | (roles == 2)] = 1
+            elif self.role_mode == 'heuristic':
+                # ordinary wall: no foot-only holds; starts = 2 lowest holds, finish = highest hold
+                ys = tf[:, 1]; order = np.argsort(ys)
+                roles[:] = 1; roles[order[:2]] = 0; roles[order[-1]] = 2
+            ids[:, 1] = roles
+            xy = tf[:, :2]
+            d2 = (xy[:, None, :] - xy[None, :, :]) ** 2
+            d2 = d2.sum(-1); np.fill_diagonal(d2, np.inf)
+            hm = roles == 1
+            if hm.any():
+                dh = np.sqrt(d2[:, hm].min(1)); tf[:, 3] = np.where(np.isfinite(dh), dh, 0)
+            else:
+                tf[:, 3] = 0
+            fm = roles == 3
+            if fm.any():
+                df = np.sqrt(d2[:, fm].min(1)); tf[:, 4] = np.where(np.isfinite(df), df, 0)
+            else:
+                tf[:, 4] = 0
         return (torch.from_numpy(tf), torch.from_numpy(ids), torch.from_numpy(cf),
                 torch.tensor(ANGLE2IDX.get(ang, 0), dtype=torch.long),
                 torch.tensor(ang / 90.0, dtype=torch.float32),

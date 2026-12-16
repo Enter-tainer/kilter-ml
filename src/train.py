@@ -126,6 +126,7 @@ def main():
     ap.add_argument('--pretrained', type=str, default='')
     ap.add_argument('--freeze-encoder', action='store_true')
     ap.add_argument('--coord-mode', type=str, default='abs', choices=['abs', 'rel', 'world3d'])
+    ap.add_argument('--role-mode', type=str, default='full', choices=['full', 'no_roles', 'no_foot_role', 'no_startfinish', 'heuristic'])
     ap.add_argument('--train-angle', type=int, default=-1)
     ap.add_argument('--nll', action='store_true', help='heteroscedastic Laplace NLL regression head')
     ap.add_argument('--ce-target-sigma', type=float, default=0.0,
@@ -148,12 +149,12 @@ def main():
     t_ang = [args.train_angle] if args.train_angle >= 0 else None
     ddir = args.data_dir or None
     tr = KilterDataset('train', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir)
+                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode)
     va = KilterDataset('val', args.min_asc, args.weighting, ood_mode=tmode,
-                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir)
+                       coord_mode=args.coord_mode, angles=t_ang, data_dir=ddir, role_mode=args.role_mode)
     te = KilterDataset('test', args.min_asc, args.weighting,
                        ood_mode='only' if args.test_ood else tmode,
-                       coord_mode=args.coord_mode, data_dir=ddir)
+                       coord_mode=args.coord_mode, data_dir=ddir, role_mode=args.role_mode)
     if args.frac_train < 1.0:
         rng_ = np.random.default_rng(args.seed)
         idx_ = rng_.choice(len(tr), size=max(256, int(len(tr) * args.frac_train)), replace=False)
