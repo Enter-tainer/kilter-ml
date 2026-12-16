@@ -636,6 +636,23 @@ place_acc 0.054 vs 0.085 on all-climb MLM), then fine-tuned on the temporal spli
 Conclusion: temporal extrapolation gap (~1.50 vs random-split 1.31) is not an artifact of MLM leakage; it is
 mainly newer/less-voted test composition + limited old→new shift.
 
+## Uncertainty calibration: Laplace NLL head + Boardsesh intervals (2026-12-16)
+Model `ckpt/final_v2_nll_s0.pt` (`--nll`, v2 data, MLM init): val 1.2709 / **test 1.3044** (vs 1.3079 baseline —
+NLL head doesn't hurt); learned scale b mean 1.22 (median 1.21). Code `src/calibration.py`,
+figure `docs/figures/fig_calibration.png`, JSON `results/calibration_v2_nll.json`.
+- Laplace coverage (test n=9,556): nominal 50/63.2/80/86.5/90/95% → empirical **41.9/57.1/78.0/87.2/91.6/96.8%**
+  → good 80–95% coverage (slightly conservative tails) but central intervals too narrow (sharper peak/heavier tails
+  than Laplace). Global rescale alpha*=1.06 only changes NLL 1.2530→1.2512; after: ±b 0.596, ±2b 0.891, ±3b 0.975.
+- Uncertainty signal is weak: corr(b, |err|)=0.203; corr(b, asc)=0.002. Error strongly depends on vote count
+  (MAE by asc: 5–10 1.453, 10–25 1.254, 25–100 1.157, 100+ 1.130) but mean b barely moves
+  (1.241/1.222/1.196/1.203) — model input does not include ascensionist_count, so b captures geometry difficulty
+  noise but not label reliability. Adding log(asc+1) as input / quantile head or conformal on asc buckets is the
+  obvious next lever.
+- Boardsesh interval [grade_low, grade_high] (width mean 2.78): covers difficulty_average only **63.9%**;
+  model pred inside interval 50.1%; MAE(midpoint, y)=1.071; corr(width, |err|)=0.143; corr(width, b)=0.005.
+  Model ±1.645b covers y 78.9% vs interval 63.9% → community interval is narrower than model's 80% range and not
+  a confidence interval for the average; model b and community width are nearly independent.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

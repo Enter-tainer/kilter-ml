@@ -178,6 +178,11 @@ Fine-tuning an LOO 7-board model with new pid/set rows recovers usable accuracy 
 MLM pretrained only on pre-2025 climbs (147,858) → temporal test 1.4976 vs transductive 1.4568 (scratch 1.6489):
 leakage worth only ~0.04; temporal gap mostly newer/less-voted test composition.
 
+## Uncertainty calibration
+Laplace NLL head test MAE 1.3044; coverage 80/90/95% nominal → 78.0/91.6/96.8% empirical, center (50%) too narrow
+(41.9%); corr(b,|err|)=0.20; b ignores vote count (asc input missing) even though MAE rises 1.13→1.45 as asc falls.
+Boardsesh [grade_low,high] covers y only 63.9%, uncorrelated with b. Figure fig_calibration.png.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
