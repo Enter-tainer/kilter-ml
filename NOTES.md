@@ -804,6 +804,12 @@ DINOv3 maskmean 7-board LOO excluding decoy: in-domain Kilter 1.2826, TB1 1.2543
 maskmean 2.8252, CLS 2.7137) → DINOv3 worse cross-board on both LOO targets; in-domain slightly better.
 Started hybrid DINOv2+DINOv3 maskmean (768-d concat `vision_concat_maskmean.npy`) grasshopper LOO.
 
+### Hybrid DINOv2+DINOv3 maskmean features (768-d concat), grasshopper LOO
+In-domain: Kilter 1.2733, TB1 1.2644, TB2M 1.1003, TB2S 1.1402, decoy **1.0276**, soill **1.0411**,
+touchstone 1.3827 (best decoy/soill in-domain; in-domain between D3-best and D2); zero-shot grasshopper
+**2.1580** (vs D2 maskmean 2.0520, D3 maskmean 2.8208). Hybrid keeps D3 in-domain gains and most of D2's
+cross-board transfer; decoy-target hybrid running.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

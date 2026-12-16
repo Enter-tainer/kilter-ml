@@ -20,3 +20,4 @@ loo_decoy_cls,vis,zero,2.7137,0.1718,0.543,3.2948,291
 loo_grasshopper_visonly_d3mask,vis,zero,2.8208,0.1706,0.5073,3.1005,686
 loo_grasshopper_visonly_d3cls,vis,zero,2.5889,0.2157,0.551,3.1005,686
 loo_decoy_d3mask,vis,zero,3.155,0.1443,0.4536,3.2948,291
+loo_grasshopper_visonly_d23mask,vis,zero,2.158,0.2478,0.6618,3.1005,686
