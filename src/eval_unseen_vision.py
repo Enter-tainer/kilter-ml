@@ -61,7 +61,9 @@ def main():
         hold_table[NP:] = torch.from_numpy(hf)
         if args.no_vision:
             hold_table[NP:] = 0.0
-    model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
+    dim_inf = int(sd['cls'].shape[-1]) if 'cls' in sd else 128
+    layers_inf = (max(int(k.split('.')[1]) for k in sd if k.startswith('layer.')) + 1) if any(k.startswith('layer.') for k in sd) else 4
+    model = SetEncoder(dim=dim_inf, layers=layers_inf, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
                        n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table,
                        vis_proj_dim=vpd, hold_table=hold_table,

@@ -918,6 +918,13 @@ but hurts decoy slightly; target-dependent, PCA128 remains best grasshopper conf
   1.2031; zero-shot **2.3327** (worse than CLS 2.1269)
 → color/brightness jitter averaging also hurts cross-board; PCA128 hybrid maskmean remains best zero-shot 1.9104.
 
+## Per-board ZCA whitening results (grasshopper LOO, 2026-12-16)
+`vision_hybrid_pca128_zca.npy`: in-domain Kilter 1.2944, TB1 1.3272, TB2M 1.1646, TB2S 1.1867, decoy 1.1898,
+soill 1.3151, touchstone 1.5364; zero-shot grasshopper **2.2287** (worse than PCA128 1.9104) → per-board
+covariance whitening also hurts. Summary of regularization attempts so far: only PCA128 (1.9104) beats raw
+DINOv2 maskmean 2.052 / CLS 2.127; grayscale, color projection, jitter avg, balanced sampling, vis dropout,
+ZCA all worse. Next: scale FiLM on PCA128 + smaller model (dim64) to test capacity regularization.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
