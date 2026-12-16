@@ -591,6 +591,17 @@ while drifted rows are themselves noisier (MAE 1.29 stable vs 1.32 changed>0.01)
 → ~1.5% of test rows carry >0.5-id label churn; snapshot refresh (Dec) matters slightly and drift rows are a
 small irreducible error source (~consistent with seed noise ±0.004 overall).
 
+## Temporal split experiment (train on pre-2025 climbs, test on 2025+; `src/make_time_split.py`)
+Using published_at (usable rows 24.3% have published_at NaN — excluded; train 59,265 rows/31,141 climbs,
+val 6,532, test 6,212 rows/5,094 climbs from 2025-2026):
+- Test set is harder/noisier than random split: label mean 19.80 vs train 19.21; asc median 7 vs 13 (mean 14 vs
+  252); mean-pred MAE 4.386 vs 3.699 on random split. MLM-init same recipe: val (old) 1.2445, **temporal test
+  MAE 1.4568** (exactV 35.6%, ±1V 77.7%); scratch: val 1.3855, temporal test **1.6489** (random-split same
+  recipes: 1.3079 / ~1.45). So temporal test is +0.15 MAE harder than random-split test, with most of the gap
+  plausibly test composition (new climbs have ~half the votes & different grade mix) rather than grade-standard
+  drift (which we measured at ~1.5% rows >0.5 id churn). Caveat: MLM pretraining saw all climbs unlabeled
+  (transductive); a strict temporal pre-train would need rebuilding MLM on pre-2025 climbs only.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

@@ -158,6 +158,13 @@ touchstone 1.4562±0.0644. 9-board (+MoonBoard) seed0 adds Moon 0.6694 with all 
 Role-dropout0.5 in mix is in-domain-neutral (TB1 1.3192, Kilter 1.3120) and adds ordinary-wall robustness.
 Flagship is now the 8/9-board no-vis mix (not the single-board Kilter model).
 
+## Temporal split check (2026-12-16)
+Train on climbs published <2025 (59,265 rows), test on 2025+ (6,212 rows; MLM-init): val 1.2445 → temporal test
+**1.4568** (scratch 1.6489); random-split reference 1.3079. 2025+ climbs have half the votes (asc median 7 vs 13)
+& slightly harder label mix (mean 19.80 vs 19.21; mean-pred 4.39 vs 3.70) → gap mostly test composition/noise,
+not grade-scale drift (drift ~1.5% rows >0.5 id). 24% usable rows lack published_at (excluded). MLM pretrain
+still saw all climbs unlabeled (caveat).
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
