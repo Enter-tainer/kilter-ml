@@ -878,6 +878,16 @@ coefficient matrix, project features onto orthogonal complement (P = I - QQ^T).
 - PCA dim sweep (grasshopper LOO): PCA64 (79.3% var) in-domain Kilter 1.2859, zero-shot **2.4399** (worse than
   PCA128 1.9104); PCA256 + decoy-target PCA128 queued/running.
 
+### PCA dimension sweep (hybrid maskmean, grasshopper LOO)
+PCA64 (79.3% var) zero-shot 2.4399; PCA128 (88.9%) **1.9104**; PCA256 (95.6%) 2.5026 → 128 is a clear sweet
+spot (too few dims lose shape detail; too many keep board/color overfit dimensions). decoy PCA128 confirmation
+and color-direction-removal downstream runs queued.
+### Generalization push (goal: other indoor walls)
+Queued on PCA128 features: `--balanced-boards` (WeightedRandomSampler inverse board size to stop Kilter/board-
+style domination) and `--vis-dropout 0.3` (dropout on projected visual token features). Next candidates:
+color-jitter/Reninard colour augmentation & feature averaging, adversarial board/color predictor, learnable
+adapter/LoRA on DINO with shape-based augmentations, domain-invariant feature scaling.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

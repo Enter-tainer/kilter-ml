@@ -6,7 +6,7 @@ an implicit board token). Optional --mirror-aug applies to boards that have mirr
 import argparse, json, time
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn.functional as F
-from torch.utils.data import Dataset, DataLoader, ConcatDataset, Subset
+from torch.utils.data import Dataset, DataLoader, ConcatDataset, Subset, WeightedRandomSampler
 from dataset import KilterDataset
 from models import SetEncoder
 from train import metrics, grade_ce
@@ -73,6 +73,8 @@ def main():
     ap.add_argument('--hold-scalar', action='store_true', help='use 3-d hold scale features [log diameter, border, empty] instead of raw 6-d silhouette stats')
     ap.add_argument('--hold-film', action='store_true', help='apply FiLM (scale-conditioned modulation) from hold features to every token')
     ap.add_argument('--geom-radius', action='store_true', help='use surface distances (center dist - r_i - r_j) for neighbour features in tokens')
+    ap.add_argument('--balanced-boards', action='store_true', help='sample boards equally (inverse board size weights) instead of proportional to dataset size')
+    ap.add_argument('--vis-dropout', type=float, default=0.0, help='dropout on the projected visual token features')
     ap.add_argument('--vision-file', default='vision_dino.npy', help='per-placement vision feature filename inside each data dir')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
@@ -169,7 +171,13 @@ def main():
         print('vision_table', tuple(vision_table.shape), 'boards', [(b['name'], b['n_places']) for b in boards], flush=True)
     coll = KilterDataset.collate
     tr = ConcatDataset([b['splits']['train'] for b in boards])
-    dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=coll)
+    if args.balanced_boards:
+        sizes = [len(b['splits']['train']) for b in boards]
+        sw = torch.cat([torch.full((n,), 1.0 / n) for n in sizes])
+        sampler = WeightedRandomSampler(sw, num_samples=int(sum(sizes)), replacement=True)
+        dl_tr = DataLoader(tr, batch_size=args.batch, sampler=sampler, collate_fn=coll)
+    else:
+        dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=coll)
     dl_val = {b['name']: DataLoader(b['splits']['val'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
     dl_test = {b['name']: DataLoader(b['splits']['test_seen'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
     if args.ood_holdout > 0:
@@ -182,6 +190,7 @@ def main():
                        use_mask_flag=bool(args.pretrained),                       n_placements=NP, n_sets=NS,
                        vision_table=vision_table, vis_proj_dim=args.vis_proj_dim,
                        hold_table=hold_table, hold_film=args.hold_film,
+                       vis_feat_dropout=args.vis_dropout,
                        sample_pid_dropout=args.sample_pid_dropout).to(device)
     if args.pretrained:
         ck = torch.load(args.pretrained, map_location='cpu')
