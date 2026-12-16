@@ -4,3 +4,8 @@ pandas
 pyarrow
 scikit-learn
 matplotlib
+transformers
+safetensors
+huggingface_hub
+Pillow
+scipy

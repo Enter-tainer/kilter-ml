@@ -987,6 +987,17 @@ affine 2.213) → zero-shot varies 3.25–3.93, affine stable 2.21–2.29, in-do
 (corr ~.81–.83 grasshopper, ~.67–.70 decoy) and calibrated error are much more stable. Treat raw zero-shot MAE
 single-seed comparisons as noisy (≥3 seeds or calibrated metric needed); offset calibration is essential.
 
+## Release v1.0.0: final 8-board vision-only model trained & packaged (2026-12-16)
+Final model: 8 image-backed boards (Kilter, TB1, TB2M, TB2S, decoy, grasshopper, soill, touchstone),
+PCA-128 hybrid maskmean features fit on all 8 boards (`vision_hybrid_pca128_all.npy`, 88.1% var), scale FiLM
+(`--hold-scalar --hold-film`), vision-only, MLM init, 15 epochs, seed0 (`ckpt/release_v1.pt`, 1.12M params).
+In-domain test: Kilter **1.2872** (exactV .405, ±1V .843), TB1 1.2576, TB2M 1.1181, TB2S 1.1718, decoy 1.2085,
+grasshopper 1.0365, soill 1.1427 (n75), touchstone 1.7880 (n33); mean 1.251.
+Release assets in `release/` (gitignored, uploaded to GitHub release v1.0.0): `kilter-ml-vision-v1.pt` (wrapped {'enc','cfg','version'}), `config.json`, `metrics.json`,
+`pca128_hybrid.npz`, `loo_all_summary.csv`, `unseen_calibration_summary.csv`.
+README rewritten from scratch around vision-only design, final results, LOO/calibration story, what didn't work,
+release usage, reproduction commands, limitations; new figure `docs/figures/fig_release_v1.png`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

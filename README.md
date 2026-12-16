@@ -1,263 +1,242 @@
 # kilter-ml
 
-**Predicting Kilter Board climbing difficulty from its hold set and wall angle with a small set transformer — and measuring which design choices actually matter.**
+**Predicting bouldering difficulty from a climb's holds — and building a model that transfers to indoor walls it has never seen.**
 
 <p align="center">
-  <img src="docs/figures/fig_hero.png" alt="3D rendering of the Kilter Board climb 'Crab Walk' (V5, 40 degree overhang) with holds lit by role" width="100%">
+  <img src="docs/figures/fig_release_v1.png" alt="Release model in-domain results, 8-board leave-one-out zero-shot transfer, and new-wall calibration curve" width="100%">
 </p>
 
 <p align="center">
-  <em><b>Figure 1 — a climb, rendered.</b> A real test-split climb (<b>Crab Walk</b>, V5 at 40°) rendered on the 12×12 + kickboard wall from
-  <code>placements.csv</code> coordinates (dark dots: all 692 bolt holes). Holds are lit like LEDs by role — start green, hand cyan,
-  finish magenta, foot orange. The model predicts <b>20.1</b> against the community average of <b>20.0</b> (6c/V5). Inset: 40° overhang side view.</em>
+  <em><b>Release v1.0.</b> Left: in-domain test MAE of the released 8-board vision-only model. Middle: leave-one-board-out zero-shot MAE vs mean baseline vs adding 20 reference grades for offset calibration. Right: new-wall calibration curve — ~20 reference grades almost close the zero-shot gap to oracle board-offset correction.</em>
 </p>
+
+## Release v1.0.0
+
+[**Download the release assets →**](https://github.com/Enter-tainer/kilter-ml/releases/tag/v1.0.0)
+
+| asset | what it is |
+|---|---|
+| `kilter-ml-vision-v1.pt` | wrapped checkpoint `{'enc': state_dict, 'cfg': config, 'version': 'v1.0.0'}` (6.5 MB, 1.12 M params) |
+| `config.json` | architecture flags, board ordering/offsets, feature pipeline, training config, caveats |
+| `metrics.json` | final in-domain metrics, 8-board LOO matrix, calibration summary, feature diagnostics |
+| `pca128_hybrid.npz` | PCA-128 transform (`mean`, `components`, `explained_variance_ratio`) for the 768-d DINOv2+DINOv3 hold features |
+| `loo_all_summary.csv` | leave-one-board-out zero-shot MAE vs mean baseline |
+| `unseen_calibration_summary.csv` | per-board zero-shot bias, oracle calibration, and k-label calibration curves |
+
+Dataset/board catalogs are **not** redistributed; get them from the public Boardsesh snapshots (see [Data](#data) below). DINOv3 weights are used under the DINOv3 license (research use).
+
+## What this is
+
+A climbing board gives you a set of holds (placement id, role, wall position, wall angle) and a community difficulty label. Two very different things carry difficulty:
+
+1. **Geometry**: where holds are, how they relate to each other, and the wall angle.
+2. **Hold appearance**: what each hold actually looks like (big sloper vs small crimp vs jug).
+
+The project's main finding is that **hold identity embeddings (`placement_id`) and board tokens memorize a single board and its grade scale**. Removing them and using only geometry + hold images gives a much better model for the real goal: **grading climbs on a new indoor wall**.
+
+Design principles of the released model:
+
+- **Vision-only**: no placement-id embeddings and no board/set conditioning. Each token carries geometry, role, a shared set embedding, and a visual embedding of the hold.
+- **Physical-scale hold patches**: every hold is rendered from the board artwork on a fixed physical crop (not normalized to hold size), and the silhouette mask is used for **mask-aware DINO pooling**.
+- **Strong frozen visual encoders**: DINOv2-small + DINOv3 ViT-S/16 mask-pooled features, concatenated, compressed with **PCA-128** as a regularizer.
+- **Explicit scale conditioning (FiLM)**: hold size / clipping / missing-patch flags modulate every token (`x*(1+γ)+β`), without throwing away the appearance features.
+- **Honest cross-board evaluation**: 8-board leave-one-board-out matrix, label-calibration diagnostics, multi-seed checks, and a written record of everything that did *not* work (`NOTES.md`).
 
 ## Headline results
 
-- **Best model: 1.303 ± 0.004 test MAE** on Kilter's 1–39 difficulty-id scale (one id ≈ half a Font grade), **83.4% within ±1 V-grade**, 39.3% exact V, 65.8% within ±1 id — 3 seeds, 1.13 M parameters, ~100 s per fine-tune on one RTX 5060 Ti 16 GB.
-- **Masked-hold pretraining is the biggest lever:** 1.450 → **1.303** MAE (−0.147, −10%), from 12 epochs of self-supervised pretraining on 267 k unlabeled climbs followed by a 15-epoch fine-tune. It is reproducible (1.298 / 1.303 / 1.306) and not just extra compute: a 30-epoch scratch control reaches only 1.436, and a frozen-encoder linear probe only 1.872.
-- **Architecture matters less than the init:** SwiGLU is a real win (1.509 → 1.455); AttnRes + emb-norm add a small amount (→ 1.450); a d192 × L4 grid point reaches 1.440 ± 0.002 — yet the final model is the smaller d128 × L4, which is the best base for pretraining.
-- **We are at the label-noise ceiling.** On near-duplicate climbs (hold-set Jaccard ≥ 0.7, same angle, n = 4,060) the community's own grades agree only 41.6% exactly and 81.9% within ±1 V (mean |ΔV| 0.83; mean |Δgrade| 1.25 id). The gap to human self-consistency is essentially closed on this split.
-- **Hold identity carries the scratch model's edge, but not as a brittle lookup:** removing placement-id embeddings collapses to 1.835 (≈ the 1.870 geometry-only GBDT); holding out 5% of placements during training (42% of climbs excluded) causes no measurable in-distribution penalty (1.559 OOD vs 1.562 in-dist).
+Final model, trained on all 8 image-backed boards, test MAE on each board's held-out test split (grade-id scale, one id ≈ half a Font grade):
 
-The split is grouped by hold-set fingerprint (80/10/10), so the same hold layout never straddles train and test. Target is `difficulty_average`, the community average on Kilter's 1–39 ladder (e.g. 20 = 6c/V5, 22 = 7a/V6); V is a coarser display grouping (one V covers 1–3 ids). Test set: **8,608 climb × angle rows** (52,720 distinct usable climbs overall).
+| board | placements | test rows | test MAE | exact V | ±1 V |
+|---|---:|---:|---:|---:|---:|
+| Kilter Board Original | 692 | 9,556 | **1.2872** | 40.5% | 84.3% |
+| Tension Board 1 (layout 9) | 303 | 2,576 | **1.2576** | 43.7% | 85.3% |
+| Tension Board 2 Mirror (10) | 690 | 1,703 | **1.1181** | 44.5% | 86.2% |
+| Tension Board 2 Spray (11) | 690 | 1,356 | **1.1718** | 41.3% | 84.8% |
+| Decoy | 458 | 291 | **1.2085** | 45.7% | 87.3% |
+| Grasshopper | 466 | 686 | **1.0365** | 49.3% | 91.4% |
+| So iLL | 340 | 75 | **1.1427** | 46.7% | 88.0% |
+| Touchstone | 648 | 33 | **1.7880** | 33.3% | 81.8% |
 
-| model | params | test MAE | within ±1 id | exact V | within ±1 V |
-|---|---|---:|---:|---:|---:|
-| mean predictor | — | 3.699 | — | — | — |
-| GBDT geometry baseline (25 features) | — | 1.870 | 48.0% | 28.7% | 68.6% |
-| SetEncoder, scratch (3 seeds) | 0.87 M | 1.509 ± 0.037 | 59.2% | 35.4% | 77.7% |
-| + SwiGLU FFN (3 seeds) | 1.13 M | 1.455 ± 0.013 | 60.3% | 36.4% | 79.2% |
-| + AttnRes + emb-norm — "combo" (3 seeds) | 1.13 M | 1.450 ± 0.020 | 60.5% | 36.3% | 79.1% |
-| Best grid point · d192 × L4 (3 seeds) | 2.50 M | 1.440 ± 0.002 | 60.7% | 36.4% | 79.5% |
-| + hard 692-way masked-hold MLM (3 seeds) | 1.13 M | 1.314 ± 0.005 | 65.2% | 38.6% | 83.0% |
-| **+ soft-target masked-hold MLM (final, 3 seeds)** | **1.13 M** | **1.303 ± 0.004** | **65.8%** | **39.3%** | **83.4%** |
+**Unseen-board zero-shot** (leave-one-board-out; PCA-128 refit without the target board, scale FiLM, same training recipe; single seed):
 
-*Means ± sample std over seeds. Val is used for early stopping; test is reported at the best-val checkpoint. Full sweep tables and every run's JSON are in `NOTES.md` and `results/json/`.*
+| target board | test n | zero-shot MAE | mean baseline |
+|---|---:|---:|---:|
+| Kilter | 9,556 | **2.334** | 3.720 |
+| Tension TB1 | 2,576 | **2.930** | 3.485 |
+| Tension TB2 Mirror | 1,703 | **2.131** | 3.913 |
+| Tension TB2 Spray | 1,356 | **1.760** | 3.854 |
+| Decoy | 291 | 3.250 | 3.295 |
+| Grasshopper | 686 | **1.936** | 3.101 |
+| So iLL | 75 | 2.854 | 2.087 |
+| Touchstone | 33 | 3.568 | 3.175 |
 
-**Data refresh (2026-12-15 Boardsesh snapshot):** rebuilding on the newer `kilter/1` snapshot (396,541 climbs → 308,976 clean climbs, 94,987 usable rows, +9.8%) and retraining the same recipe (3 seeds) gives test MAE **1.307 ± 0.001**, exact V 40.1%, ±1 V 83.4% — statistically unchanged from the 1.303 ± 0.004 above (the extra 10% data is inside label noise). Details in `NOTES.md`.
+Average over the 6 boards with test n ≥ 300: **2.218 MAE vs 3.614 mean baseline**. So iLL/Touchstone tests are tiny (75/33 rows) and not reliable; Decoy is the one mid-size board where zero-shot is almost at the mean baseline.
 
-**Vision-only mix (2026-12-16):** removing hold-id embeddings & board tokens and using only geometry + DINOv2 hold-patch features beats the pid mix in-domain (Kilter **1.2830** vs 1.3032) and gives the first working unseen-board zero-shot (held-out grasshopper MAE **2.13** vs mean baseline 3.10).
+**What makes unseen-board numbers work: board-offset calibration.** Zero-shot predictions rank climbs well (Pearson corr 0.61–0.88, slope ~0.85–1.03) but have a large systematic board-level offset (e.g. +1.5 id on Kilter, +2.8 on Decoy, +3.6 on Touchstone), because each community's grade scale has a different mean. Across all 8 boards:
 
-**Multi-board mix (2026-12-16):** joint training of 8 processed boards (Kilter, Tension TB1, TB2 Mirror, TB2 Spray, Decoy, Grasshopper, So iLL, Touchstone; disjoint pid/set embeddings as implicit board conditioning; MLM init, 15 epochs) gives 3-seed test MAE: Kilter **1.3032 ± 0.0046**, Tension TB1 1.3277 ± 0.0091, TB2 Mirror 1.1965 ± 0.0210, TB2 Spray 1.2077 ± 0.0120, Decoy 1.2395 ± 0.0597, Grasshopper 1.1148 ± 0.0334, So iLL 1.1564 ± 0.1538, Touchstone 1.4562 ± 0.0644; adding MoonBoard (9-board) gives Moon **0.6694** (mean baselines 1.58) with others unchanged. Hold-patch DINOv2 vision embeddings were built for every image-backed board (Kilter images via the Climbdex mirror, 641/692 holds covered) and tested in unseen-hold OOD setting — vision-only is best there (e.g. TB1 2.62→1.76, Decoy 1.98→1.53) while pid memorization wins in-domain; details & figure `docs/figures/fig_vision_crossboards.png` in `NOTES.md`.
+| calibration | mean test MAE |
+|---|---:|
+| zero-shot, no labels | 2.602 |
+| 5 reference grades (constant offset) | 2.199 |
+| 10 reference grades | 2.092 |
+| **20 reference grades** | **2.029** |
+| 100 reference grades | 1.997 |
+| oracle bias correction | 1.984 |
+
+**~10–20 reference grades on a new wall close almost the entire gap to oracle offset correction.** This is the practical route to a new indoor wall: use the vision-only model zero-shot + a tiny board-level calibration set.
+
+Multi-seed check (same config, seeds 0/1/2): raw zero-shot MAE on Grasshopper ranged 1.82–2.43 and on Decoy 3.25–3.93 — mostly because the board offset itself varies by seed — while affine/offset-calibrated error was stable (Grasshopper 1.63–1.72, Decoy 2.21–2.29). Treat small single-seed differences as noise; use calibrated metrics and multiple seeds.
 
 ## Method
 
-<p align="center">
-  <img src="docs/figures/fig_method.png" alt="Method schematic: climb frames to hold tokens, SetEncoder, regression and grade-bin heads, plus masked-hold pretraining" width="100%">
-</p>
+### Boards & data
 
-<p align="center">
-  <em><b>Figure 2 — pipeline and pretraining.</b> Frame strings are tokenised into an unordered set of holds; a 4-block set transformer predicts difficulty
-  through a regression head and an auxiliary 24-bin grade head. Before that, the same encoder is pretrained to reconstruct masked holds with a soft spatial target.</em>
-</p>
+8 image-backed boards are included in v1: Kilter Board Original, Tension Board 1 (layout 9), Tension Board 2 Mirror/Spray (layouts 10/11), Decoy, Grasshopper, So iLL, Touchstone. Each comes from a public Boardsesh snapshot plus board catalog/layer artwork:
 
-1. **Data** (`src/build_dataset.py`, `src/featurize.py`)
-   - Climb labels + hold frames: Boardsesh snapshot 2026-10-03 (`kilter1.db`, layout 1, 385,746 climbs). Frames are strings like `p1192r42p1200r43…` — placement id + role id.
-   - Geometry: legacy Aurora Kilter DB (`kilter_old.db`) — 692 placements → holes (x, y in inches), role families (start/hand/finish/foot), 1–39 grade table.
-   - Cleaning: drop unlisted/unparseable climbs, climbs outside 2–60 holds, climbs missing a start or finish; drop placeholder `difficulty_average == 1.0` rows; de-duplicate by hold-set fingerprint and split by it.
-   - Kept: **296,790 climbs** (3.81 M hold tokens), 349,779 climb × angle samples, **86,541 usable** (ascensionist_count ≥ 5, grade 10–33): 69,227 / 8,706 / 8,608 train/val/test; 52,720 distinct climbs.
-   - Per-hold tokens: x, y (m), distance to nearest hold / nearest hand / nearest foot, y-rank, plus role, set and placement-id embeddings. Global token: angle embedding + scalar, bbox features; plus a learned `[CLS]`.
-2. **Model** (`src/models.py`) — `SetEncoder`: pre-norm transformer encoder over the unordered hold set + 2 global tokens (4 layers, d = 128, 4 heads), SwiGLU FFN, attention residuals (AttnRes), embedding norm, mean + `[CLS]` pooling. Heads: SmoothL1 regression on `difficulty_average` and an auxiliary 24-bin cross-entropy over grade ids 10–33 (weight 0.3). Sample weight `√log(1 + ascensionist_count)`.
-3. **Masked-hold pretraining** (`src/pretrain.py`) — on **267 k unlabeled climbs (train + val only)**: mask 15% of hold tokens (all inputs zeroed), and predict each masked hold's placement, role, set and (x, y). The placement target is a **soft spatial distribution** over the 692 placements (Gaussian kernel, σ = 6 cm) plus an expected-distance term — predicting a neighbouring hole is not treated as a hard error. Then fine-tune the whole encoder + task heads for 15 epochs on grade labels.
-4. **Angle curve** (`src/curve.py`, optional) — an angle-agnostic encoder + 15 learned angle tokens predicts difficulty for all 0–70° in one forward pass (MAE 1.318 vs 1.303 for the per-angle model; predicted Δ(angle) vs true Δ correlation ≈ 0.68–0.69).
+- Climb labels + frames: Boardsesh snapshots (Kilter v2 2026-12-15; cross-board snapshots 2026-12-16). Frames encode `placement_id + role`.
+- Geometry: board catalog — placements, hole coordinates in inches, role families (start/hand/finish/foot), sets, grade tables.
+- Cleaning: listed/non-hidden climbs only, parseable frame strings, 2–60 holds, at least one start and finish, drop placeholder grades, valid grade ids, `ascensionist_count ≥ 5`, de-duplicate and split by hold-set fingerprint (`fp`) so near-identical climbs never straddle splits.
+- Labels: `difficulty_average` on each board's grade-id ladder (community vote average); one id ≈ half a Font grade. Grade drift between snapshots is small: 93% of Kilter rows were unchanged over ~2.5 months in our analysis (`src/grade_drift.py`).
 
-## Results in detail
+### Hold tokens
 
-### Progression, ablations, and scale
+An unordered set of hold tokens, each with:
 
-<p align="center">
-  <img src="docs/figures/fig_results_progression.png" alt="Bar chart of model progression from GBDT baseline to final soft-target MLM model, and scale grid of test MAE versus parameters" width="100%">
-</p>
+- 6 geometric features: `x, y` (m), distance to nearest hold / hand / foot, and `y` rank within the climb (first 5 scaled by 1/4);
+- role embedding (16-d), shared set embedding (8-d, `n_sets=2`; **no board token**);
+- mask flag (1-d, used by the MLM-pretrained encoder);
+- visual embedding (32-d) projected from the per-hold vision vector (below);
+- optional 3-d hold-scale features via FiLM, applied to every token after `tok_proj`:
+  `[log(max(equiv_diameter_in, 0.2)) scaled, border_clipped_flag, empty_patch_flag]`.
 
-<p align="center">
-  <em><b>Figure 3 — what moved the needle.</b> (a) Test MAE from the GBDT geometry baseline to the final model (bars: mean ± std over seeds; single runs shown without bars).
-  (b) Scratch models across width × depth (lines connect d64/d128/d192/d256 for each depth; params on a log scale), with the d128 L4 + soft-MLM final model overlaid (dashed line: its MAE).</em>
-</p>
+### Hold patches & vision features
 
-**Reading:** SwiGLU is the one architectural change that clearly clears seed noise (1.509 → 1.455). AttnRes and emb-norm each help by roughly 0.03 but overlap with SwiGLU, so the combo lands at 1.450. Scaling buys little: d192 × L4 is the best scratch grid point (1.440 ± 0.002), d256 and L6 add nothing, and d64 loses ~0.05. At that point `d192` pretrain→fine-tune gets worse than `d128` (1.334 vs 1.314) despite better MLM accuracy — the final model stays d128 × L4, 1.13 M params.
+- Every placement gets a **96×96 clean patch** from the board's transparent set-layer artwork composited over neutral gray 115. Patches use a **fixed physical crop** (Kilter 8.5 in resized; TB1 8.53 in; TB2 12.09 in; Decoy 7.82 in; Grasshopper 12.09 in; So iLL 8.53 in; Touchstone 12.80 in), so hold size is visible as pixel extent.
+- The silhouette mask is the non-gray region (clean connected component around the placement; validated with local SAM3 point-prompt masks on Tension, IoU ≈ 0.93).
+- Features per hold:
+  - **DINOv2-small** (112×112 input, 8×8 patch tokens) → 384-d **mask-aware pooled** patch-token mean (CLS fallback for empty masks);
+  - **DINOv3 ViT-S/16** (timm `vit_small_patch16_dinov3.lvd1689m` mapped into transformers `DINOv3ViTModel`, 7×7 patch tokens) → 384-d mask-aware patch-token mean;
+  - concatenate → 768-d; per-board z-normalize each dimension; **PCA-128** (fit on all 8 boards, 88.1% variance; transform in `release/pca128_hybrid.npz`); the training script applies another per-board z-normalization on the 128 dims.
+- Hold-scale features for FiLM come from the silhouette (equivalent diameter, clipping at patch border, missing patch flag). We also extracted absolute-size/contour descriptors (`hold_size_feats.npy`) for diagnostics and ablations.
 
-### The final model on the test set
+### Model
 
-<p align="center">
-  <img src="docs/figures/fig_results_test.png" alt="Four-panel test results: per-angle MAE bars, predicted vs true hexbin, residual histogram, and calibration plot" width="100%">
-</p>
+`src/models.py::SetEncoder`: pre-norm transformer over the hold set plus `[CLS]` and a global token; 4 layers, d = 128, 4 heads, SwiGLU FFN, attention residuals (AttnRes), embedding norm, CLS+mean pooling; SmoothL1 regression head + 24-bin grade CE head (weight 0.3). The vision-only release has **no placement-id embeddings**; set embedding is shared across boards. 1.12 M parameters.
 
-<p align="center">
-  <em><b>Figure 4 — behaviour of the final model</b> (8,608 test climb × angle rows). (a) Test MAE at each wall angle; the 40° bar is highlighted (2,595 test rows),
-  and sparse angles 65–70° are grey. (b) Parity hexbin against a perfect-prediction diagonal. (c) Residual distribution with the Laplace(b = 1.18) scale predicted by the
-  optional heteroscedastic head. (d) Calibration: binned observed mean versus predicted difficulty (error bars: 95% CI of the bin mean).</em>
-</p>
+Training: init from soft-target masked-hold MLM pretrained on Kilter (`ckpt/mlm_soft_v2.pt`, 12 epochs), then 15 epochs joint 8-board training (`batch 512`, AdamW `lr 5e-4`, `wd 0.01`, cosine schedule, weighted SmoothL1(β=1) + 0.3×CE, sample weight `sqrt(log(1+asc))`). Best checkpoint by validation MAE. All numbers in this README are from that model.
 
-**Reading:** accuracy is flat across the well-populated angles (1.24–1.35 MAE) and only degrades where labels are scarce (65–70°, n = 28 / 69). Calibration is close to the identity (fit slope 0.98), and residuals are centred on zero (mean −0.02) with the median absolute error ≈ 1.03 id. The residual spread is what a label-noise floor of ~1 grade predicts; the predicted Laplace scale (b ≈ 1.18) is consistent with the 1.25 id disagreement between near-duplicate climbs.
+### Evaluation protocol
 
-### Example climbs and angle response
+- **In-domain**: per-board test MAE/exact V/±1 V using the fingerprint-grouped split.
+- **Leave-one-board-out**: for target board t, refit PCA-128 without t, train on the other 7 boards, evaluate zero-shot on t.
+- **Calibration**: fit a constant/affine offset from k labeled target climbs (`results/unseen_calibration_summary.csv`).
+- **Diagnostics**: kNN board/color/position probes; uncertainty coverage (Laplace/conformal); seed checks. All raw logs and failed experiments are kept in `NOTES.md` and `REPORT.md`.
 
-<p align="center">
-  <img src="docs/figures/fig_demo_climbs.png" alt="Three example climbs shown as 2D board diagrams with predicted versus true grade, plus angle curve and grade-bin distribution for the featured climb" width="100%">
-</p>
+## What didn't work (and why it matters)
 
-<p align="center">
-  <em><b>Figure 5 — three test climbs, and one climb across every angle.</b> Top: 2D board diagrams of three test climbs at 40° with holds colored by role
-  (green start, cyan hand, magenta finish, orange foot); predicted difficulty is compared with the community label. Bottom-left: the featured climb
-  (<b>Children Under the Stairs</b>) queried with the final model at all 15 angles (0–70°) against its observed community labels; band = ±1.25 id label-noise scale.
-  Bottom-right: the softmax distribution of the auxiliary 24-bin grade head at 40° (P(grade 19–21) = 51%, E[grade] = 19.7).</em>
-</p>
+Recorded here so future work does not re-try the same shortcuts (`NOTES.md` has numbers):
 
-The angle curve is computed by simply querying the per-angle checkpoint at each 5° step for the same hold set — no curve model required. Its predicted slope tracks the observed rise from ~V3 at 0° to ~V6 at 55–60°; the dedicated joint curve model (`src/curve.py`) predicts the whole curve in one forward pass with test MAE 1.318 (within ~0.015 of the per-sample model).
+- **Placement-id embeddings / board tokens**: better in-domain memorization, catastrophic for unseen boards; vision-only without them beat the old pid mix in-domain too (Kilter 1.283 vs 1.303) and is the only route to unseen-board zero-shot.
+- **Grayscale patches, linear color-direction projection (raw or whitened), color/brightness jitter averaging, per-board ZCA**: all hurt zero-shot. Color is not pure nuisance — kNN diagnostics show features strongly encode board style (board kNN accuracy 0.89–0.92, color ridge R² 0.5–0.65), but erasing linear color directions does not transfer to held-out boards and removing color loses useful hold-type signal.
+- **DINOv3 alone**: better in-domain (Kilter 1.2694) but worse cross-board zero-shot than DINOv2; concatenating DINOv2+DINOv3 + PCA-128 kept the in-domain gains and most transfer.
+- **Patch-token mean instead of CLS**, **wider visual projection (64)**, **dim64 model**, **visual feature dropout 0.3**, **board-balanced sampling**, **tight-crop shape-normalized patches**, **surface-distance geometry** for cross-board, **raw hold contour features**, **DINOv3/dim experiments without PCA**: worse or target-dependent.
+- **Uncertainty**: heteroscedastic Laplace head gives reasonable 80–95% intervals but under-covers the center; split conformal on val fixes it (50/80/90/95% → 49/78/89/94%; details in `NOTES.md`). Board offset is a bigger error source than model scale.
 
-## Cross-board: Kilter → Tension (first results)
+Feature diagnostics used to guide this: board kNN confusion is severe (board classification accuracy 0.89–0.92 vs 0.16 majority), color is linearly predictable (R² 0.46–0.65), and vertical board position has R² 0.24–0.28; absolute hold size correlates negatively with difficulty (Kilter r = −0.28). DINOv2 CLS linearly predicts log hold diameter with CV R² 0.97–0.99, and the size signal survives occluding the central bolt hole.
 
-Tension layout 9 (same Aurora-era format, 303 placements, 72,868 climbs → 67,958 cleaned; 26,691 usable
-climb×angle rows, train 21,416 / val 2,699 / test 2,576) built with `src/build_cross.py` and evaluated
-with the Kilter model / fine-tuned models (`src/cross_eval.py`, `src/cross_sweep.sh`):
+## Using the release model
 
-| setting | Tension test MAE | exact V | ±1 V |
-|---|---:|---:|---:|
-| mean predictor | 3.485 | — | — |
-| zero-shot Kilter model (hold-id embedding zeroed / mean) | 3.045 / 3.145 | 0.196 / 0.182 | 0.505 / 0.482 |
-| Tension from scratch (2 seeds) | 1.509 | 0.390 | 0.799 |
-| + Kilter soft-MLM pretrain init (2 seeds) | 1.415 | 0.389 | 0.823 |
-| + Kilter supervised final init (3 seeds) | **1.373 ± 0.030** | 0.402 | 0.828 |
-| **10% Tension data, step-matched** (630 optim steps, 1 seed) | | | |
-| scratch | 1.853 | 0.321 | 0.733 |
-| + Kilter MLM init | 1.667 | 0.367 | 0.755 |
-| + Kilter supervised init | **1.649** | 0.368 | 0.756 |
+The checkpoint is wrapped:
 
-Zero-shot does not transfer (different hold identities and layout) — it barely beats the mean predictor.
-But **initialising from Kilter weights helps Tension fine-tuning**: 1.509 → 1.415 (MLM encoder) → 1.373
-(supervised final, 3 seeds; −0.14 MAE) and the gain is largest in the low-data regime (−0.20 on 10% of
-Tension data with matched optimizer steps).
+```python
+import torch
+from src.models import SetEncoder
 
-## Key findings
+ckpt = torch.load('kilter-ml-vision-v1.pt', map_location='cpu')
+cfg = ckpt['cfg']
+sd = ckpt['enc']
+model = SetEncoder(
+    dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4,
+    use_ids=False, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
+    use_mask_flag=True, cfeat_dim=6, n_placements=4287, n_sets=2,
+    vision_table=sd['vis_table'], vis_proj_dim=32,
+    hold_table=sd['hold_table'], hold_film=True,
+).eval()
+model.load_state_dict(sd)
+```
 
-- **Masked-hold pretraining is the biggest lever: 1.450 → 1.303 MAE (−0.15)**, 3 seeds 1.298 / 1.303 / 1.306. It is not "just more epochs" (30-epoch scratch control: 1.436) and the frozen-encoder linear probe is only 1.872 — the whole encoder must be fine-tuned. Hard 692-way placement CE: 1.314; **soft spatial target: 1.303**.
-- **SwiGLU FFN: 1.509 → 1.455** (real, 3 seeds). AttnRes + emb-norm: ~0.03 each. QK-norm / layer-scale / short conv / more heads: within seed noise. Scale grid (d64–d256, L2–L6): d192 L4 best scratch (1.440), d256 no further gain; the final model is d128 L4 (1.13 M) — best when pretraining.
-- **Hold identity matters, in aggregate:** removing placement-id embeddings collapses to 1.835 (≈ GBDT geometry 1.870); holding out 5% of placements (42% of climbs excluded from training) causes **no measurable drop** (1.559 OOD test vs 1.562 in-dist) — the signal is aggregate, not a brittle lookup. Cross-board transfer still needs a hold-type / visual embedding to replace ids.
-- **Uncertainty is sensible:** a heteroscedastic Laplace head (μ, scale) leaves MAE unchanged (1.301–1.305) but predicts a mean scale ≈ 1.18, matching the empirical near-duplicate label noise (~1.25 id).
-- **The angle→grade shift is learnable, not extrapolable:** same climb at different angles is predictable in-distribution, but leave-one-angle-out (train 40° → test 30°/50°) gives MAE 3.4 / 7.0; the model cannot extrapolate an angle shift it never saw.
-- **Little room for retrieval:** only ~6% of climbs have a Jaccard ≥ 0.7 near-duplicate (1% exact), and twin labels disagree by ~1.25 id on average → the label-noise floor is ≈ 1 grade step.
+Board ordering/offsets, feature pipeline, and exact flags are in `config.json`. To run it on one of the 8 boards, build the same `KilterDataset` tokens from the board's processed data and pass `ids[..., 0] = board_offset + local_placement_id`, `ids[..., 2] = 0` (shared set embedding). Visual features for the 8 boards are already concatenated inside `sd['vis_table']`; hold-scale features are in `sd['hold_table']` in the same placement-offset order.
 
-## What didn't work (or didn't matter)
+**For a brand-new wall**:
 
-- **Placement-free variants:** removing placement ids → 1.835; pid-dropout 0.5 gave no gain (1.534).
-- **Auxiliary loss & weighting tweaks:** CE weight 0 / 0.3 / 1.0, sample weighting none / √log / log, min-asc=2 (2× noisier data): all within seed noise.
-- **Most architectural knobs:** QK-norm, layer-scale, short conv, 8 heads, translations/3D gravity-frame coordinates (`rel`, `world3d`: ±0.003) — no in-distribution change. Kept `world3d` for future curved-wall work, not needed on flat boards.
-- **Angle-Film / mean pooling:** small scratch wins (~0.02–0.03) but do not stack with pretraining (1.316 vs 1.314).
-- **Hard 692-way placement CE:** slightly worse than the soft Gaussian-kernel target (1.314 vs 1.303).
-- **Pretrained d192:** worse after fine-tuning (1.334 vs 1.314) despite a better MLM loss.
-- **Leave-one-angle-out:** train on 40° only → 30° / 45° / 50° MAE 3.4 / 5.0 / 7.0. The failure is the unseen label shift (30°−40° = −1.25 id, 50°−40° = +1.24 id), not geometry.
-- **Frozen encoder + linear head:** 1.872 — pretraining provides a good initialization, not a linearly readable grade embedding.
-- **Grade-conditioned masked-hold pretraining** (extra grade-bin token during pretraining, unknown at inference): 1.304 ± 0.005 vs 1.307 ± 0.001 unconditional — no gain.
-- **KL to a Gaussian-soft grade target** (σ = 1.2 ids over the 24 bins, i.e. distributional target): 1.310 ± 0.003 vs hard CE 1.307 ± 0.001 — no gain.
+1. Build the climb frames in our token format (placement ids + roles, coordinates, angle).
+2. Extract 96×96 hold patches, silhouette masks, DINOv2 + DINOv3 mask-pooled features (`src/vision_feature_variants.py` / `dino3_feats.py`), per-board z-norm, apply `release/pca128_hybrid.npz`, and compute the 3-d hold-scale features.
+3. Append the new board's feature rows to `vis_table`/`hold_table` (see `src/eval_unseen_vision.py` for the exact expansion logic).
+4. Predict zero-shot, then calibrate a board-level offset using 10–20 reference grades (or fine-tune with a few percent of the board's labeled climbs; vision-only fine-tuning reached MAE 1.53 at 1% of climbs and 1.23 at 25% on Grasshopper).
 
-## Roadmap
+## Reproducing the release model
 
-- Hold-type / visual embedding (hold photos → DINOv2/CLIP + attribute labels) → replace placement-id signal for Kilter→Tension / MoonBoard; first Tension results are in the Cross-board section (zero-shot fails, pretrained init helps).
-- Grade-conditioned or co-training MLM (feed difficulty into pretraining) and CORAL / neighbour-smoothed distribution targets.
-- Synthetic curved-wall pretraining (unlabeled warps; no labels needed) + `world3d` coordinates.
-- Angle-normalized curve parametrisation (base grade + slope) to cover low-label angles (65–70°) and enable unseen-angle generalisation.
-- Calibrate predicted scale against ascensionist count / vote spread.
+```bash
+# environment: torch, numpy, pandas, pyarrow, scikit-learn, matplotlib, transformers,
+#              safetensors, huggingface_hub, Pillow, scipy (see requirements.txt)
+cd src
+PY=python
 
-## Repo layout
+# 1) final feature pipeline (already baked into release assets; re-run to regenerate)
+python dino_mask_feats.py          # DINOv2 mask-aware pooling -> vision_dino_maskmean.npy
+python dino3_feats.py              # DINOv3 ViT-S/16 -> vision_dino3_maskmean.npy
+python release_features.py         # per-board z-norm + PCA-128 all boards -> vision_hybrid_pca128_all.npy
+python hold_size_features.py       # hold_size_feats.npy per board
+python build_release.py            # wraps checkpoint/config/metrics into release/
+
+# 2) final 8-board training (~220 s on RTX 5060 Ti 16 GB)
+python mix_train.py --dim 128 --layers 4 --epochs 15 --batch 512 --lr 5e-4 --seed 0 \
+  --pretrained ../ckpt/mlm_soft_v2.pt \
+  --kilter-dir ../data/processed_v2 --tension-dir ../data/cross/tension/processed \
+  --tension10-dir ../data/cross/tension10/processed --tension11-dir ../data/cross/tension11/processed \
+  --decoy-dir ../data/cross/decoy/processed --grasshopper-dir ../data/cross/grasshopper/processed \
+  --soill-dir ../data/cross/soill/processed --touchstone-dir ../data/cross/touchstone/processed \
+  --vision --vision-only --vision-file vision_hybrid_pca128_all.npy --hold-scalar --hold-film \
+  --tag release_v1 --save-model ../ckpt/release_v1.pt
+```
+
+**Data**: Boardsesh snapshots (`https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json`, gzip v1 schema; Kilter v2 built 2026-12-15, cross-board snapshots 2026-12-16) + board catalog/artwork via boardlib/Climbdex mirrors. See `src/build_dataset.py`, `src/build_board.py`, `src/build_cross.py`, `src/fetch_cross_board_images.py` for the processing pipeline; raw board data is not included in this repo. MoonBoard 2016 has a processed climb dataset (`data/cross/moonboard/processed`, 38,420 usable rows) but no image-backed hold set, so it is not part of vision v1.
+
+## Repo map (current pipeline)
 
 ```
 src/
-  build_dataset.py    # cleaning + join + fingerprint-grouped split -> data/processed/
-  featurize.py        # per-token geometric features cache
-  sanity_plot.py      # render parsed climbs (reports/sanity_climbs.png)
-  baseline_gbdt.py    # sklearn HistGradientBoosting geometric baseline
-  dataset.py          # torch Dataset (climb x angle samples, padded collate, coord modes, OOD/angle filters)
-  models.py           # SetEncoder (SwiGLU / AttnRes / emb-norm / angle-FiLM / NLL / mask-flag flags)
-  train.py            # train/eval loop, per-angle metrics, writes results/json/
-  pretrain.py         # masked-hold pretraining (hard placement CE or soft distance-kernel target)
-  curve.py            # climb -> full angle-difficulty curve model
-  make_ood_split.py   # unseen-placement OOD probe (hold out 5% of placements)
-  eda_angles.py, eda_neardupe.py, eda_twin_v.py   # data analysis scripts
-  summarize_results.py # aggregate results/json by tag
-  run_sweep*.sh       # exact commands for every experiment batch
-  run_v2.sh           # 2026-12-15 snapshot rebuild + retrain (data/processed_v2)
-  tension2.sh         # Tension extra seeds + step-matched 10% few-shot
-  gradecond_v2.sh     # grade-conditioned masked-hold pretraining + fine-tune
-  build_cross.py      # Tension layout-9 processed dataset (cross-board)
-  build_board.py      # generic snapshot+catalog -> processed dataset (e.g. MoonBoard 2016)
-  mix_train.py        # joint Kilter+Tension(+MoonBoard) training, board-offset pid/set emb, mirror aug
-  make_tension_patches.py / dino_hold_feats.py / vision_train.py  # hold-patch visual embedding (DINOv2) + unseen-hold OOD experiment
-  make_kilter_patches.py / make_tension_tb2_patches.py / fetch_cross_board_images.py / cross_vision_pipeline.py  # Kilter/TB2/decoy/grasshopper/soill/touchstone patch+DINO pipelines
-  cross_eval.py       # zero-shot Kilter->Tension eval (hold-id embedding zeroed/mean)
-  cross_sweep.sh      # Tension scratch / pretrained-init / few-shot runs
-  check_memorization.py # train-val-test gap + near-duplicate leakage diagnostics
+  build_dataset.py, build_board.py, build_cross.py   # Boardsesh snapshot + catalog -> processed climbs/tokens/samples
+  featurize.py                                       # token/climb geometric feature cache
+  dataset.py                                         # KilterDataset / FastKilterDataset (padded + CSR token paths)
+  models.py                                          # SetEncoder (vision-only, FiLM, NLL/grade heads, flags)
+  mix_train.py                                       # joint multi-board training (vision-only, PCA features, hold FiLM)
+  train.py, pretrain.py, curve.py                    # single-board baselines, soft-target MLM, angle curve model
+  make_kilter_patches.py, make_tension_patches.py,
+  make_tension_tb2_patches.py, dino_mask_feats.py,
+  dino3_feats.py, dino_tight_feats.py, hold_size_features.py, vision_feature_variants.py
+  release_features.py, build_release.py              # final PCA-128 / release assets
+  eval_unseen_vision.py, calibrate_unseen.py         # LOO zero-shot + offset calibration
+  fewshot_vis_board.py, fewshot_unseen_board.py      # new-board few-shot curves
+  feature_knn_diagnostics.py, debias_color_features.py, dino_hole_probe.py, grade_drift.py
+  loo_all_boards.sh, vis_*_sweep.sh                  # exact experiment commands
 scripts/
-  make_figures.py     # regenerate docs/figures/ (hero 3D board + results + demo + schematic)
-docs/figures/         # README figures (PNG, 200 dpi)
-app/                  # standalone CLI: grade a climb from its frames string (+ optional angle curve)
-notes/                # data_update_survey.md — newer Boardsesh snapshots, new Kilter API, BoardLib status
-results/json/         # one JSON per run (config + metrics)
-results/preds_final_s0.npz  # train/val/test predictions of the final model (seed 0)
-ckpt/                 # local checkpoints (gitignored): final_s0.pt, mlm_soft.pt, ...
-reports/              # sanity plot
-NOTES.md              # detailed data notes, protocol, full sweep tables, findings, log
-REPORT.md             # overnight research report
+  make_release_figure.py, make_calibration_figure.py, make_vision_crossboards_figure.py
+docs/figures/                                        # README figures
+release/                                             # generated release assets (uploaded, gitignored)
+NOTES.md, REPORT.md                                  # full experiment log, failed attempts, diagnostics
 ```
 
-## Setup
+## Limitations & next steps
 
-```bash
-uv venv && uv pip install -r requirements.txt   # or: pip install -r requirements.txt
-# needs torch, numpy, pandas, pyarrow, scikit-learn, matplotlib
-```
-
-Data (not redistributed here; ~460 MB, both public):
-
-```bash
-mkdir -p data
-# 1) Boardsesh snapshot (layout 1, 2026-10-03) — see the manifest for other boards/layouts:
-curl -s https://boardsesh-board-snapshots.t3.tigrisfiles.io/board-snapshots/v1/manifest.json | head -c 400
-curl -L -o data/kilter1.db \
-  https://boardsesh-board-snapshots.t3.tigrisfiles.io/board-snapshots/v1/kilter/1/2026-10-03T07-15-35-620Z.db
-# 2) Legacy Aurora Kilter DB (geometry lookup): just the bundled SQLite from the last Kilter APK.
-uv run --with boardlib boardlib database kilter data/kilter_old.db   # no username -> skips server sync
-```
-
-> A newer Boardsesh snapshot exists: formatVersion-2 gzip manifest
-> (`https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json`), `kilter/1` built 2026-12-15
-> with 396,541 climbs (85.8 MB gz, schema 16). Tension layout 9 snapshot + cross-board scripts live under
-> `data/cross/` / `src/build_cross.py`. See `notes/data_update_survey.md` for the survey of snapshots and
-> the new Kilter API (ToS caveats included).
-
-
-Build the processed dataset:
-
-```bash
-cd src
-PY=python   # python with torch + deps
-$PY build_dataset.py      # climbs.parquet / tokens.npz / samples.parquet / placements.csv / difficulty_grades.csv
-$PY featurize.py          # token_feats.npy / climb_feats.npy
-$PY sanity_plot.py && $PY baseline_gbdt.py   # sanity render + GBDT baseline
-```
-
-## Reproduce the final model
-
-```bash
-cd src
-# 1) soft-target masked-hold pretraining (12 epochs, ~7 min on RTX 5060 Ti 16G)
-python pretrain.py --dim 128 --layers 4 --epochs 12 --batch 512 --lr 5e-4 --soft --out ckpt/mlm_soft.pt
-# 2) fine-tune (15 epochs, ~100 s per seed)
-python train.py --dim 128 --layers 4 --epochs 15 --batch 512 --lr 5e-4 \
-    --swiglu --attnres --emb-norm --pretrained ../ckpt/mlm_soft.pt --seed 0 --tag final
-# optional: full angle curve model
-python curve.py --dim 128 --layers 4 --pretrained ../ckpt/mlm_soft.pt --tag curve_ft_soft
-# inspect all results
-python summarize_results.py
-```
-
-Regenerate the README figures (reads the processed data, `results/json/`, `results/preds_final_s0.npz` and `ckpt/final_s0.pt` for the demo angle curve):
-
-```bash
-python scripts/make_figures.py                  # all figures
-python scripts/make_figures.py hero results_a   # or a subset
-```
+- **Absolute difficulty on a new wall needs a small anchor set** (10–20 reference grades for offset calibration). Ranking is already strong; without calibration, low-mean boards get systematically over-graded.
+- **Hold images are required** for unseen boards; MoonBoard has no hold artwork in the public catalog, so it needs a different visual source or a non-visual model variant.
+- **Small boards** (So iLL test n=75, Touchstone n=33) make their zero-shot numbers statistically weak; Decoy remains difficult zero-shot (low corr, large offset).
+- **Seed variance** on small-board LOO is still non-negligible; report calibrated metrics and multi-seed averages in future work.
+- **Visual encoder is frozen** (DINOv2/DINOv3 features + PCA + small projection); trainable adapters/LoRA or grip-type supervision (from hold classification datasets) is the next architectural lever.
+- **Uncertainty** should be reported with split-conformal intervals rather than raw Laplace scale.
+- **DINOv3** weights are downloaded via the non-gated `timm/vit_small_patch16_dinov3.lvd1689m` mirror; check the DINOv3 license before redistribution/commercial use.
 
 ## Data & license
 
-Code is MIT-licensed (see `LICENSE`). The dataset is not included in this repo: climb data and grades belong to Kilter / Aurora-era boards and are obtained from the public Boardsesh snapshot mirror and the legacy Kilter APK (via `boardlib`); they are used here for research. Thanks to Boardsesh, BoardLib, and the Kilter data community.
+Code is MIT-licensed (`LICENSE`). Climb data and grades belong to the respective boards/communities and are **not redistributed**; they are obtained from public Boardsesh snapshot mirrors and board catalog/artwork (via boardlib/Climbdex mirrors) for research. Thanks to Boardsesh, BoardLib, the Kilter/Tension/Decoy/Grasshopper/So iLL/Touchstone communities, Meta AI (DINOv2/DINOv3), and Hugging Face.
