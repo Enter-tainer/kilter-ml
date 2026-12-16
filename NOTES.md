@@ -690,6 +690,30 @@ grasshopper `vision_dino.npy` rows to the vision table; eval grasshopper test (n
 the no-vis LOO model; it leans on vision only partially and has pid-conditioned projections). Confirms: need
 labels (few-shot works: 1.44 at 10%) to onboard a new board.
 
+## Vision-only mix: no pid embeddings / no board token -> unseen-board zero-shot works (2026-12-16)
+`mix_train.py --vision --vision-only` (7 boards excluding grasshopper: Kilter, TB1, TB2M, TB2S, decoy, soill,
+touchstone; geometry + DINOv2 hold patches + one shared set embedding; no pid_emb, seed0, 15ep,
+`ckpt/mix_loo_nog_visonly_s0.pt`; params 1.12M):
+- In-domain test MAE: **Kilter 1.2830** (exactV 0.408, ±1V 0.839), TB1 1.2570, TB2M 1.1064, TB2S 1.1515,
+  decoy 1.1035, soill 1.1917, touchstone 1.2462 — **better than the no-vis pid flagship mix** (Kilter
+  1.3032±0.0046)! Removing pid/board memorization + using vision helps generalization even in-domain.
+- Zero-shot grasshopper (held-out board) with vision_table extended by grasshopper's normalized DINOv2 rows:
+  MAE **2.1269** (exactV 0.277, ±1V 0.628) vs mean baseline 3.1005 — vs pid-mix LOO zero-shot 3.0657 and
+  vis+pid0.5 LOO zero-shot 4.0750. First working unseen-board zero-shot!
+- Caveats: still needs the new board's hold images (image feature normalization uses its own stats, no labels);
+  we still need to test a couple of boards as LOO target and run architecture experiments (proj head, DINO
+  variant/layers, resolution, mask shape/size features, grip-type classifier features).
+Code: `mix_train.py --vision-only`, `eval_unseen_vision.py --no-ids`.
+
+## Absolute hold size from patches (`src/hold_size_features.py`, `hold_size_feats.npy`)
+No size metadata in catalog (hole names are grid coordinates like `35,KB1` / `C,12`), but patches have known
+physical crop: Kilter 8.5in (resized), TB1 8.53in, TB2 12.09in, decoy 7.82in, grasshopper 12.09in, soill
+8.53in, touchstone 12.80in. Silhouette mask = clean patch RGB differs from gray 115; per-placement
+[area_in2, eq_diam_in, bbox_w, bbox_h, border_frac, fg_frac]. Median equivalent diameter: Kilter 4.68in
+(p10 2.37, p90 5.65; 51 empty patches), TB1 3.98, TB2M 3.82, TB2S 3.84, decoy 2.59, grasshopper 3.50,
+soill 3.17, touchstone 4.49 (49% clipped at patch border -> underestimate). Summary
+`results/hold_size_summary.json`. Good candidate extra token features for vis-only architecture experiments.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

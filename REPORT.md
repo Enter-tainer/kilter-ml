@@ -197,6 +197,13 @@ intervals for reporting rather than raw b.
 Grasshopper test: 4.075 (vis, zero rows) / 3.995 (vis, mean) vs baseline 3.10 and no-vis LOO zero-shot 3.066 →
 hold images don't rescue unseen-board zero-shot. Few-shot labels remain the route.
 
+## Vision-only mix + unseen-board zero-shot breakthrough (2026-12-16)
+No pid embeddings, no board/set conditioning; geometry + DINOv2 hold features. 7-board LOO (no grasshopper):
+in-domain Kilter 1.2830 (beats no-vis mix 1.3032), TB1 1.2570, TB2M 1.1064, TB2S 1.1515, decoy 1.1035, soill
+1.1917, touchstone 1.2462; **zero-shot grasshopper MAE 2.1269** (exactV 27.7%, ±1V 62.8%; mean 3.10) vs
+3.07 no-vis LOO / 4.07 vis+pid. Architecture experiments now focused on vis-only. Hold absolute-size features
+extracted from patch silhouettes (hold_size_feats.npy in each processed dir).
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional

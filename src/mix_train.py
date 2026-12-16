@@ -67,6 +67,7 @@ def main():
     ap.add_argument('--soill-dir', default='')
     ap.add_argument('--touchstone-dir', default='')
     ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
+    ap.add_argument('--vision-only', action='store_true', help='no placement-id embeddings and no board/set conditioning: geometry+vision only (for unseen-board zero-shot tests)')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
     ap.add_argument('--role-dropout', type=float, default=0.0, help='prob of ordinary-wall heuristic role semantics per training sample')
@@ -114,14 +115,15 @@ def main():
             keep = h if want_ood else ~h
             return Subset(raw, np.nonzero(keep)[0].tolist())
         bd = {}
+        so_eff = 0 if args.vision_only else so
         for split in ('train', 'val'):
-            bd[split] = BoardDataset(mk_base(split, False), po, so, ws if split == 'train' else 1.0,
+            bd[split] = BoardDataset(mk_base(split, False), po, so_eff, ws if split == 'train' else 1.0,
                                      mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
-        bd['test_seen'] = BoardDataset(mk_base('test', False), po, so, 1.0,
+        bd['test_seen'] = BoardDataset(mk_base('test', False), po, so_eff, 1.0,
                                        mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
         bd['test'] = bd['test_seen']
         if unseen is not None:
-            bd['test_ood'] = BoardDataset(mk_base('test', True), po, so, 1.0, data_dir=d)
+            bd['test_ood'] = BoardDataset(mk_base('test', True), po, so_eff, 1.0, data_dir=d)
         if args.vision:
             vp = Path(d) / 'vision_dino.npy'
             if vp.exists():
@@ -133,8 +135,10 @@ def main():
                 print(f'[vision] {name} has no vision_dino.npy -> zeros', flush=True)
             vis_parts.append(vf)
         boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so, n_places=npids, unseen=unseen))
-        po += npids; so += 2
-    NP, NS = po, so
+        po += npids
+        if not args.vision_only:
+            so += 2
+    NP, NS = po, (2 if args.vision_only else so)
     if args.ood_holdout > 0:
         print('ood holdout boards:', [(b['name'], len(b['unseen']), len(b['splits']['train']), len(b['splits']['test_seen']), len(b['splits']['test_ood'])) for b in boards], flush=True)
     vision_table = torch.from_numpy(np.concatenate(vis_parts, 0)) if args.vision else None
@@ -151,7 +155,7 @@ def main():
     n_val = {b['name']: len(b['splits']['val']) for b in boards}
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
-                       use_ids=True, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
+                       use_ids=not args.vision_only, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
                        use_mask_flag=bool(args.pretrained), n_placements=NP, n_sets=NS,
                        vision_table=vision_table, sample_pid_dropout=args.sample_pid_dropout).to(device)
     if args.pretrained:

@@ -37,6 +37,8 @@ The split is grouped by hold-set fingerprint (80/10/10), so the same hold layout
 
 **Data refresh (2026-12-15 Boardsesh snapshot):** rebuilding on the newer `kilter/1` snapshot (396,541 climbs → 308,976 clean climbs, 94,987 usable rows, +9.8%) and retraining the same recipe (3 seeds) gives test MAE **1.307 ± 0.001**, exact V 40.1%, ±1 V 83.4% — statistically unchanged from the 1.303 ± 0.004 above (the extra 10% data is inside label noise). Details in `NOTES.md`.
 
+**Vision-only mix (2026-12-16):** removing hold-id embeddings & board tokens and using only geometry + DINOv2 hold-patch features beats the pid mix in-domain (Kilter **1.2830** vs 1.3032) and gives the first working unseen-board zero-shot (held-out grasshopper MAE **2.13** vs mean baseline 3.10).
+
 **Multi-board mix (2026-12-16):** joint training of 8 processed boards (Kilter, Tension TB1, TB2 Mirror, TB2 Spray, Decoy, Grasshopper, So iLL, Touchstone; disjoint pid/set embeddings as implicit board conditioning; MLM init, 15 epochs) gives 3-seed test MAE: Kilter **1.3032 ± 0.0046**, Tension TB1 1.3277 ± 0.0091, TB2 Mirror 1.1965 ± 0.0210, TB2 Spray 1.2077 ± 0.0120, Decoy 1.2395 ± 0.0597, Grasshopper 1.1148 ± 0.0334, So iLL 1.1564 ± 0.1538, Touchstone 1.4562 ± 0.0644; adding MoonBoard (9-board) gives Moon **0.6694** (mean baselines 1.58) with others unchanged. Hold-patch DINOv2 vision embeddings were built for every image-backed board (Kilter images via the Climbdex mirror, 641/692 holds covered) and tested in unseen-hold OOD setting — vision-only is best there (e.g. TB1 2.62→1.76, Decoy 1.98→1.53) while pid memorization wins in-domain; details & figure `docs/figures/fig_vision_crossboards.png` in `NOTES.md`.
 
 ## Method

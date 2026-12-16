@@ -20,6 +20,7 @@ def main():
     ap.add_argument('--n-sets', type=int, required=True)
     ap.add_argument('--unknown', choices=['zero', 'mean'], default='zero')
     ap.add_argument('--no-vision', action='store_true')
+    ap.add_argument('--no-ids', action='store_true', help='model trained --vision-only (no pid embeddings, shared set emb, n_sets=2)')
     ap.add_argument('--tag', default='unseen_vis')
     args = ap.parse_args()
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -39,9 +40,9 @@ def main():
     vis_table[NP:] = torch.from_numpy(vf)
     if args.no_vision:
         vis_table[NP:] = 0.0
-    model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=True, pool='cls_mean',
+    model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
-                       n_placements=NP + n_gp, n_sets=NS + 2, vision_table=vis_table).to(device)
+                       n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table).to(device)
     cur = model.state_dict(); new_sd = {}
     for k, v in cur.items():
         if k == 'pid_emb.weight':
@@ -70,11 +71,11 @@ def main():
         ids = b['ids'].clone()
         if args.no_vision:
             ids[..., 0] = NP       # all unknown -> unknown row, vis zero
-            ids[..., 2] = NS
+            ids[..., 2] = 0 if args.no_ids else NS
         else:
             local_pid = ids[..., 0].clone()
             ids[..., 0] = NP + local_pid   # row NP+i has zero pid_emb and grasshopper vision feature
-            ids[..., 2] = NS
+            ids[..., 2] = 0 if args.no_ids else NS
         p, _, _ = model(b['tf'], ids, b['cfeat'], b['aidx'], b['ascal'], b['mask'])
         P.append(p.cpu().numpy()); Y.append(b['y'].cpu().numpy()); V.append(b['v'].cpu().numpy())
     p, y, v = np.concatenate(P), np.concatenate(Y), np.concatenate(V)

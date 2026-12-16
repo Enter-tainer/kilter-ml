@@ -5,3 +5,5 @@ loo_grasshopper_vis,vis,zero,4.075,0.1312,0.3805,3.1005,686
 loo_grasshopper_vis,vis,mean,3.9947,0.1312,0.3819,3.1005,686
 loo_grasshopper_vis,novis,zero,4.0395,0.1166,0.3382,3.1005,686
 loo_grasshopper_vis,novis,mean,4.0739,0.1268,0.3397,3.1005,686
+loo_grasshopper_visonly,vis,zero,2.1269,0.277,0.6283,3.1005,686
+loo_grasshopper_visonly,vis,mean,2.1269,0.277,0.6283,3.1005,686
