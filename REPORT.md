@@ -239,6 +239,11 @@ zero-shot 1.9104 (exactV .305, ±1V .714) — new best**, in-domain Kilter 1.284
 acc .89-.92 (board-style pollution strong, survives grayscale .88); color ridge R² .5-.65; PCA improves by
 denoising even though color predictability rises.
 
+## Full 8-board LOO matrix (2026-12-16, 1 seed, PCA128 hybrid + FiLM)
+Zero-shot MAE / mean baseline: Kilter 2.334/3.720, TB1 2.930/3.485, TB2M 2.131/3.913, TB2S 1.760/3.854,
+decoy 3.250/3.295, grasshopper 1.936/3.101, soill 2.854/2.087 (n=75), touchstone 3.568/3.175 (n=33).
+6 boards n>=300: mean 2.218 vs baseline 3.614. Single-seed rerun variance ~0.1 → multi-seed needed.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

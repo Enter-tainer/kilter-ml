@@ -940,6 +940,24 @@ PCA128 + PCA128-ZCA features/predictions, or evaluate on a third LOO board.
   reduction too aggressive; keep dim128.
 Full LOO across all 8 boards now launched with best config (PCA128 per-target fit + scale FiLM).
 
+## Full 8-board leave-one-board-out matrix (per-target PCA128 hybrid + scale FiLM, 1 seed) (2026-12-16)
+Each target t: PCA-128 refit on other 7 boards' board-z-normalized concat(DINOv2 maskmean, DINOv3 maskmean),
+7-board vis-only mix with `--hold-scalar --hold-film`, zero-shot on target test:
+| board | test n | zero-shot MAE | mean baseline | gain |
+| kilter | 9556 | 2.3342 | 3.7200 | 1.386 |
+| tension9 (TB1) | 2576 | 2.9297 | 3.4849 | 0.555 |
+| tension10 (TB2M) | 1703 | 2.1312 | 3.9125 | 1.781 |
+| tension11 (TB2S) | 1356 | 1.7597 | 3.8536 | 2.094 |
+| decoy | 291 | 3.2495 | 3.2948 | 0.045 |
+| grasshopper | 686 | 1.9356 | 3.1005 | 1.165 |
+| soill | 75 | 28540? -> 2.8540 | 2.0866 | -0.767 |
+| touchstone | 33 | 3.5678 | 3.1746 | -0.393 |
+n>=300 boards (6): mean MAE 2.218 vs baseline 3.614, median 2.131; all 8: mean 2.595 vs 3.328.
+Beats mean clearly on Kilter/TB1/TB2M/TB2S/grasshopper, near-mean on decoy, worse on tiny soill/touchstone
+(test n=75/33). Note: single seed; rerunning identical PCA128+FiLM grasshopper config gave 1.8166 vs 1.9356
+(TF32/dataloader nondeterminism ±0.1) → differences <~0.15 are noise; multi-seed confirmation needed.
+Summary CSV `results/loo_all_summary.csv`; eval log `results/loo_all_eval.log`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
