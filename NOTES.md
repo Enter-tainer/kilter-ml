@@ -626,6 +626,16 @@ stop every 50 steps), test on grasshopper test (n=686). Mean-pred baseline 3.100
 → A few hundred labelled samples (~5-10% of a small board) already recover most of the gap; new-board onboarding
 is practical via fine-tune/mix, zero-shot is not.
 
+## Strict temporal MLM pretraining (close transductive caveat)
+Rebuilt MLM pretraining view restricted to climbs published <2025 (`src/make_time_mlm_dir.py`,
+147,858 climbs kept; 161,118 excluded), same recipe (`--soft`, 12 ep, 236s, ckpt `ckpt/mlm_soft_v2_time.pt`,
+place_acc 0.054 vs 0.085 on all-climb MLM), then fine-tuned on the temporal split (`processed_v2_time`):
+- val (old climbs) **1.2795**, temporal test (2025+) **MAE 1.4976** (exactV 34.8%, ±1V 77.1%)
+- vs transductive MLM (saw future climbs unlabeled): test 1.4568 → strict is +0.041 worse (small but real
+  amount of benefit comes from seeing future geometry); still far better than scratch 1.6489.
+Conclusion: temporal extrapolation gap (~1.50 vs random-split 1.31) is not an artifact of MLM leakage; it is
+mainly newer/less-voted test composition + limited old→new shift.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
