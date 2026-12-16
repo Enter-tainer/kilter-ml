@@ -218,6 +218,12 @@ for unseen board; clean masks before using geometry radii.
 Maskmean 8x8 token pooling: zero-shot grasshopper **2.0520** (exactV .265, ±1V .675; best), Kilter 1.2890;
 maskmean+FiLM zero-shot 2.2031 (Kilter 1.2824, TB2M 1.1005). Best unseen-board config = maskmean (no FiLM).
 
+## Second LOO target: decoy (2026-12-16)
+Vis-only 7-board (excl. decoy): maskmean zero-shot decoy 2.825 vs CLS 2.714 (mean baseline 3.295); grasshopper had
+maskmean 2.052 < CLS 2.127. Vision-only beats mean on both targets; feature ranking target-dependent.
+DINOv3: transformers 4.57.6 has DINOv3ViTModel, but facebook/dinov3-* weights are gated-manual + no HF token →
+blocked until license accepted / HF login.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

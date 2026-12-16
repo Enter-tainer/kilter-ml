@@ -768,6 +768,15 @@ silhouette mask; empty masks fallback to uniform; 51 Kilter patches).
 Takeaways: pooling mask matters for cross-board reuse; keep CLS/maskmean/scale-conditioning variants documented.
 Next: multi-LOO confirmation, tight-crop shape + explicit size token, LoRA/fine-tuned DINOv2 adapter.
 
+## Second LOO target board: decoy (7-board vis-only excluding decoy; NP=3829) (2026-12-16)
+- maskmean features: in-domain Kilter 1.2827, TB1 1.2736, TB2M 1.0985, TB2S 1.1443, **grasshopper 1.0706**,
+  soill 1.2814, touchstone 1.2792; zero-shot decoy test (n=291) **2.8252** vs mean baseline 3.2948.
+- CLS features: in-domain Kilter 1.2898, TB1 1.2749, TB2M 1.1186, TB2S 1.1386, grasshopper 1.1015,
+  soill 1.2967, touchstone 1.3032; zero-shot decoy **2.7137** vs mean 3.2948.
+→ Vision-only beats mean baseline zero-shot on both LOO targets (grasshopper & decoy); maskmean vs CLS ranking
+flips by target board (grasshopper maskmean 2.052 < CLS 2.127; decoy CLS 2.714 < maskmean 2.825). Board-to-board
+scale/label differences remain; DINOv3 (if accessible) is the next backbone axis.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
