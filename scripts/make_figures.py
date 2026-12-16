@@ -134,7 +134,7 @@ def fig_hero():
 
     theta = THETA
     cth, sth = np.cos(theta), np.sin(theta)
-    n_out = np.array([0.0, -cth, sth])        # wall normal pointing toward the climber
+    n_out = np.array([0.0, cth, -sth])        # wall normal pointing toward the climber (overhang: face looks down/toward +Y)
     t_up = np.array([0.0, sth, cth])          # up along the board
 
     # board extents (metres) from placement coordinates
@@ -179,8 +179,8 @@ def fig_hero():
     def corner(xi, yi, depth=0.0):
         "front face corner, pushed back along -normal by depth"
         X, Y, Z = board_world(xi, yi)
-        Y = Y + cth * depth
-        Z = Z - sth * depth
+        Y = Y - cth * depth
+        Z = Z + sth * depth
         return (X, Y, Z)
 
     front = [corner(x0 / INCH, y0 / INCH), corner(x1 / INCH, y0 / INCH),
@@ -245,9 +245,9 @@ def fig_hero():
     # ---- glowing hold spheres ----
     U, V = np.meshgrid(np.linspace(0, 2 * np.pi, 20), np.linspace(0, np.pi, 12))
     unit = np.stack([np.cos(U) * np.sin(V), np.sin(U) * np.sin(V), np.cos(V)], axis=-1)
-    light = np.array([-0.38, -0.78, 0.50])
+    light = np.array([-0.38, 0.78, 0.50])
     light = light / np.linalg.norm(light)
-    view = np.array([0.10, -0.94, 0.32])
+    view = np.array([0.10, 0.94, 0.32])
     view = view / np.linalg.norm(view)
     half = (light + view)
     half = half / np.linalg.norm(half)
@@ -281,7 +281,7 @@ def fig_hero():
     # ---- 3D axes box: camera + limits ----
     import os
     ELEV = float(os.environ.get('HE_ELEV', 7))
-    AZIM = float(os.environ.get('HE_AZIM', -54))
+    AZIM = float(os.environ.get('HE_AZIM', 54))
     ZOOM = float(os.environ.get('HE_ZOOM', 1.36))
     FOCAL = float(os.environ.get('HE_FOCAL', 0.45))
     ax.set_xlim(x0 - 0.05, x1 + 0.25)
@@ -327,7 +327,7 @@ def fig_hero():
     ins.plot([-0.55, 1.2], [0, 0], color='#3a4a5f', lw=1.4)
     ins.plot([0, Ytop], [0, Ztop], color='#66788f', lw=6, solid_capstyle='round')
     ins.plot([0, Ytop], [0, Ztop], color='#c3cfdf', lw=1.2, solid_capstyle='round', alpha=0.85)
-    n2 = np.array([-cth, sth])
+    n2 = np.array([cth, -sth])
     for xi, yi, role in zip(tk['x_in'], tk['y_in'], tk['role']):
         _, Y, Z = board_world(xi, yi)
         px, pz = Y + n2[0] * 0.055, Z + n2[1] * 0.055
@@ -340,8 +340,19 @@ def fig_hero():
              fontweight='bold')
     ins.text(-0.22, Ztop * 0.55, 'vertical', color='#7d8ea5', fontsize=8.6, rotation=90,
              ha='right', va='center')
-    ins.text(Ytop * 0.63 + 0.18, Ztop * 0.63 - 0.02, 'wall face', color='#c3cfdf', fontsize=8.8,
-             rotation=np.degrees(theta), ha='left', va='center')
+    ins.text(Ytop * 0.63 + 0.22, Ztop * 0.63 - 0.05, 'wall face', color='#c3cfdf', fontsize=8.8,
+             rotation=90 - np.degrees(theta), ha='left', va='center')
+    # climber stick figure on the face side (+Y) + note: top of wall leans toward climber = overhang
+    cxm, czb = 1.95, 0.62
+    ins.plot([cxm, cxm], [czb, czb + 0.50], color='#e2e8f0', lw=2.2, solid_capstyle='round')       # torso
+    ins.plot([cxm, cxm - 0.24], [czb + 0.36, czb + 0.52], color='#e2e8f0', lw=1.6)                # arm to wall
+    ins.plot([cxm, cxm + 0.14], [czb + 0.0, czb - 0.10], color='#e2e8f0', lw=1.6)                 # leg
+    ins.plot([cxm, cxm - 0.16], [czb + 0.02, czb - 0.02], color='#e2e8f0', lw=1.6)                # leg
+    ins.scatter([cxm], [czb + 0.61], s=46, c='#e2e8f0', zorder=6)                                 # head
+    ins.text(cxm + 0.02, czb - 0.30, 'climber', color='#94a3b8', fontsize=8.2, ha='center', va='top')
+    ins.annotate('overhang: top leans\ntoward the climber', xy=(1.60, 1.90), xytext=(0.45, 3.28),
+                 color='#7dd3fc', fontsize=8.0, ha='left', va='center',
+                 arrowprops=dict(arrowstyle='->', color='#7dd3fc', lw=0.9))
     ins.text(0.72, -0.24, 'side view', color='#8296ad', fontsize=8.6, ha='left', va='top')
     ins.set_xlim(-0.72, 3.45)
     ins.set_ylim(-0.42, 3.95)
