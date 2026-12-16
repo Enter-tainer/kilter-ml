@@ -894,6 +894,15 @@ adapter/LoRA on DINO with shape-based augmentations, domain-invariant feature sc
 3.2948 (DINOv2 maskmean 2.8252, CLS 2.7137, raw hybrid 2.7869) → PCA128 helps grasshopper strongly (2.158→1.910)
 but hurts decoy slightly; target-dependent, PCA128 remains best grasshopper config.
 
+## Decolor downstream + balanced-board sampling results (grasshopper LOO, 2026-12-16)
+- hybrid PCA128 `_decolor` (raw-space color projection): in-domain Kilter 1.2900; zero-shot **2.2531** (worse
+  than baseline PCA128 1.9104)
+- hybrid PCA128 `_wdecolor` (whitened color projection): Kilter 1.2873; zero-shot **2.1938** (worse)
+  → linear color direction erasure hurts transfer; supports keeping color + PCA regularization.
+- `--balanced-boards` (inverse board-size sampling on PCA128): in-domain Kilter 1.3469, TB1 1.2969, TB2M 1.1730,
+  TB2S 1.2935, decoy 1.1462, soill 1.0382, touchstone 1.3949; zero-shot **2.8574** (worse than 1.9104) →
+  oversampling small boards hurts cross-board transfer/in-domain. dropout run + color-jitter features next.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
