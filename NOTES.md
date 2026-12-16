@@ -1027,6 +1027,17 @@ rotation-invariant. Script `src/probe_dino_orientation.py`, JSON `results/dino_o
 We have not directly probed grip type or "hold quality" because our boards lack those labels; DINO features
 already predict log hold diameter with CV R² 0.97-0.99 (CLS) and board/colour strongly.
 
+## Two-layer visual MLP adapter experiment (`--vis-mlp`) (2026-12-16)
+Replaced 128->32 linear visual projection with 128->64 LayerNorm/SiLU/dropout ->32 MLP adapter;
+PCA128+FiLM, LOO grasshopper & decoy, seed0, 15 ep (`ckpt/mix_loo_{name}_vismlp_s0.pt`).
+Results (`results/unseen_calibration_vismlp.csv`):
+- grasshopper: zero-shot 2.224 (base 1.936), corr .767 (base .819), oracle bias-corrected 1.866 (base 1.688),
+  k=20 offset MAE 1.918 (base 1.725), k20 ±1V 71.3% (base 76.0%) → worse
+- decoy: zero-shot 3.230 (base 3.259), corr .768 (base .682), oracle bias-corrected 1.899 (base 2.301),
+  k=20 offset 1.971 (base 2.336), k20 ±1V 69.3% (base 58.1%) → better
+- mean of two boards: k=20 1.944 vs base 2.030, ±1V ~70.3% vs ~67.1%; mixed per-board, single seed.
+Not adopted into release; flag kept. Need multi-seed confirmation before drawing conclusions.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
