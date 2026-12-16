@@ -1,0 +1,141 @@
+pretrained loaded: missing=0 unexpected=0
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep01 val mae 2.328 ±1V 0.595 loss 2.723 lr 5.00e-04 (7s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep02 val mae 1.512 ±1V 0.779 loss 1.889 lr 4.91e-04 (13s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep03 val mae 1.932 ±1V 0.674 loss 2.187 lr 4.70e-04 (19s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep04 val mae 1.451 ±1V 0.788 loss 1.642 lr 4.39e-04 (26s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep05 val mae 1.396 ±1V 0.801 loss 1.574 lr 3.98e-04 (33s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep06 val mae 1.369 ±1V 0.805 loss 1.533 lr 3.50e-04 (39s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep07 val mae 1.351 ±1V 0.810 loss 1.507 lr 2.98e-04 (45s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep08 val mae 1.318 ±1V 0.827 loss 1.463 lr 2.43e-04 (52s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep09 val mae 1.306 ±1V 0.832 loss 1.450 lr 1.89e-04 (58s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep10 val mae 1.302 ±1V 0.831 loss 1.443 lr 1.37e-04 (65s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep11 val mae 1.292 ±1V 0.835 loss 1.430 lr 9.11e-05 (72s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep12 val mae 1.282 ±1V 0.839 loss 1.418 lr 5.27e-05 (79s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep13 val mae 1.281 ±1V 0.837 loss 1.416 lr 2.39e-05 (86s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep14 val mae 1.280 ±1V 0.839 loss 1.415 lr 6.05e-06 (93s)
+[ft_mlmsoft_d128_L4 s0 d128 L4] ep15 val mae 1.280 ±1V 0.838 loss 1.415 lr 0.00e+00 (99s)
+[ft_mlmsoft_d128_L4 s0] BEST val mae 1.2803 ±1V 0.8380 | TEST mae 1.2979 ±1id 0.6579 exactV 0.3946 ±1V 0.8371 | params 1.13M 100s
+  test per-angle: {0: [118, 1.528], 5: [68, 1.297], 10: [178, 1.367], 15: [232, 1.284], 20: [466, 1.242], 25: [449, 1.353], 30: [1067, 1.258], 35: [514, 1.354], 40: [2595, 1.31], 45: [1068, 1.244], 50: [1271, 1.287], 55: [209, 1.251], 60: [276, 1.33], 65: [28, 1.386], 70: [69, 1.575]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+pretrained loaded: missing=0 unexpected=0
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep01 val mae 1.990 ±1V 0.661 loss 2.388 lr 5.00e-04 (7s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep02 val mae 1.505 ±1V 0.784 loss 1.879 lr 4.91e-04 (14s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep03 val mae 1.440 ±1V 0.794 loss 1.738 lr 4.70e-04 (21s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep04 val mae 1.520 ±1V 0.779 loss 1.714 lr 4.39e-04 (28s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep05 val mae 1.363 ±1V 0.809 loss 1.541 lr 3.98e-04 (34s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep06 val mae 1.339 ±1V 0.818 loss 1.500 lr 3.50e-04 (41s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep07 val mae 1.367 ±1V 0.817 loss 1.514 lr 2.98e-04 (47s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep08 val mae 1.309 ±1V 0.828 loss 1.453 lr 2.43e-04 (54s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep09 val mae 1.297 ±1V 0.834 loss 1.439 lr 1.89e-04 (60s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep10 val mae 1.276 ±1V 0.836 loss 1.414 lr 1.37e-04 (67s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep11 val mae 1.278 ±1V 0.840 loss 1.414 lr 9.11e-05 (73s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep12 val mae 1.284 ±1V 0.836 loss 1.417 lr 5.27e-05 (79s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep13 val mae 1.276 ±1V 0.839 loss 1.410 lr 2.39e-05 (86s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep14 val mae 1.275 ±1V 0.840 loss 1.406 lr 6.05e-06 (93s)
+[ft_mlmsoft_d128_L4 s1 d128 L4] ep15 val mae 1.275 ±1V 0.841 loss 1.407 lr 0.00e+00 (99s)
+[ft_mlmsoft_d128_L4 s1] BEST val mae 1.2746 ±1V 0.8397 | TEST mae 1.3061 ±1id 0.6559 exactV 0.3937 ±1V 0.8302 | params 1.13M 100s
+  test per-angle: {0: [118, 1.52], 5: [68, 1.272], 10: [178, 1.42], 15: [232, 1.329], 20: [466, 1.273], 25: [449, 1.339], 30: [1067, 1.276], 35: [514, 1.298], 40: [2595, 1.313], 45: [1068, 1.262], 50: [1271, 1.316], 55: [209, 1.221], 60: [276, 1.346], 65: [28, 1.26], 70: [69, 1.517]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+pretrained loaded: missing=0 unexpected=0
+[ft_mlm_d128_L4 s2 d128 L4] ep01 val mae 1.763 ±1V 0.711 loss 2.161 lr 5.00e-04 (7s)
+[ft_mlm_d128_L4 s2 d128 L4] ep02 val mae 1.534 ±1V 0.767 loss 1.897 lr 4.91e-04 (14s)
+[ft_mlm_d128_L4 s2 d128 L4] ep03 val mae 1.686 ±1V 0.734 loss 1.991 lr 4.70e-04 (21s)
+[ft_mlm_d128_L4 s2 d128 L4] ep04 val mae 1.440 ±1V 0.797 loss 1.650 lr 4.39e-04 (27s)
+[ft_mlm_d128_L4 s2 d128 L4] ep05 val mae 1.426 ±1V 0.805 loss 1.610 lr 3.98e-04 (34s)
+[ft_mlm_d128_L4 s2 d128 L4] ep06 val mae 1.363 ±1V 0.812 loss 1.533 lr 3.50e-04 (40s)
+[ft_mlm_d128_L4 s2 d128 L4] ep07 val mae 1.457 ±1V 0.781 loss 1.613 lr 2.98e-04 (47s)
+[ft_mlm_d128_L4 s2 d128 L4] ep08 val mae 1.331 ±1V 0.823 loss 1.484 lr 2.43e-04 (54s)
+[ft_mlm_d128_L4 s2 d128 L4] ep09 val mae 1.312 ±1V 0.826 loss 1.461 lr 1.89e-04 (61s)
+[ft_mlm_d128_L4 s2 d128 L4] ep10 val mae 1.328 ±1V 0.825 loss 1.475 lr 1.37e-04 (67s)
+[ft_mlm_d128_L4 s2 d128 L4] ep11 val mae 1.301 ±1V 0.833 loss 1.445 lr 9.11e-05 (75s)
+[ft_mlm_d128_L4 s2 d128 L4] ep12 val mae 1.293 ±1V 0.835 loss 1.433 lr 5.27e-05 (82s)
+[ft_mlm_d128_L4 s2 d128 L4] ep13 val mae 1.280 ±1V 0.837 loss 1.421 lr 2.39e-05 (88s)
+[ft_mlm_d128_L4 s2 d128 L4] ep14 val mae 1.281 ±1V 0.837 loss 1.421 lr 6.05e-06 (94s)
+[ft_mlm_d128_L4 s2 d128 L4] ep15 val mae 1.282 ±1V 0.837 loss 1.422 lr 0.00e+00 (102s)
+[ft_mlm_d128_L4 s2] BEST val mae 1.2802 ±1V 0.8367 | TEST mae 1.3189 ±1id 0.6457 exactV 0.3846 ±1V 0.8271 | params 1.13M 102s
+  test per-angle: {0: [118, 1.501], 5: [68, 1.267], 10: [178, 1.373], 15: [232, 1.344], 20: [466, 1.245], 25: [449, 1.363], 30: [1067, 1.282], 35: [514, 1.377], 40: [2595, 1.322], 45: [1068, 1.277], 50: [1271, 1.307], 55: [209, 1.237], 60: [276, 1.419], 65: [28, 1.619], 70: [69, 1.644]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+Traceback (most recent call last):
+  File "/home/mgt/projects/kilter-ml/src/train.py", line 209, in <module>
+    main()
+  File "/home/mgt/projects/kilter-ml/src/train.py", line 134, in main
+    missing, unexpected = model.load_state_dict(sd, strict=False)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mgt/.openclaw/workspace/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 2639, in load_state_dict
+    raise RuntimeError(
+RuntimeError: Error(s) in loading state_dict for SetEncoder:
+	size mismatch for head.0.weight: copying a param with shape torch.Size([256]) from checkpoint, the shape in current model is torch.Size([128]).
+	size mismatch for head.0.bias: copying a param with shape torch.Size([256]) from checkpoint, the shape in current model is torch.Size([128]).
+	size mismatch for head.1.weight: copying a param with shape torch.Size([128, 256]) from checkpoint, the shape in current model is torch.Size([128, 128]).
+[rel_d128_L4 s0 d128 L4] ep01 val mae 2.499 ±1V 0.581 loss 2.880 lr 5.00e-04 (7s)
+[rel_d128_L4 s0 d128 L4] ep02 val mae 1.681 ±1V 0.742 loss 1.992 lr 4.91e-04 (14s)
+[rel_d128_L4 s0 d128 L4] ep03 val mae 1.717 ±1V 0.732 loss 1.953 lr 4.70e-04 (21s)
+[rel_d128_L4 s0 d128 L4] ep04 val mae 1.613 ±1V 0.748 loss 1.820 lr 4.39e-04 (27s)
+[rel_d128_L4 s0 d128 L4] ep05 val mae 1.570 ±1V 0.765 loss 1.758 lr 3.98e-04 (35s)
+[rel_d128_L4 s0 d128 L4] ep06 val mae 1.519 ±1V 0.776 loss 1.695 lr 3.50e-04 (42s)
+[rel_d128_L4 s0 d128 L4] ep07 val mae 1.706 ±1V 0.727 loss 1.882 lr 2.98e-04 (49s)
+[rel_d128_L4 s0 d128 L4] ep08 val mae 1.500 ±1V 0.776 loss 1.671 lr 2.43e-04 (56s)
+[rel_d128_L4 s0 d128 L4] ep09 val mae 1.457 ±1V 0.793 loss 1.618 lr 1.89e-04 (63s)
+[rel_d128_L4 s0 d128 L4] ep10 val mae 1.507 ±1V 0.777 loss 1.667 lr 1.37e-04 (69s)
+[rel_d128_L4 s0 d128 L4] ep11 val mae 1.507 ±1V 0.779 loss 1.673 lr 9.11e-05 (76s)
+[rel_d128_L4 s0 d128 L4] ep12 val mae 1.443 ±1V 0.795 loss 1.603 lr 5.27e-05 (82s)
+[rel_d128_L4 s0 d128 L4] ep13 val mae 1.431 ±1V 0.800 loss 1.589 lr 2.39e-05 (89s)
+[rel_d128_L4 s0 d128 L4] ep14 val mae 1.437 ±1V 0.798 loss 1.595 lr 6.05e-06 (95s)
+[rel_d128_L4 s0 d128 L4] ep15 val mae 1.434 ±1V 0.799 loss 1.592 lr 0.00e+00 (102s)
+[rel_d128_L4 s0] BEST val mae 1.4310 ±1V 0.7998 | TEST mae 1.4650 ±1id 0.6056 exactV 0.3597 ±1V 0.7876 | params 1.13M 103s
+  test per-angle: {0: [118, 1.693], 5: [68, 1.244], 10: [178, 1.478], 15: [232, 1.413], 20: [466, 1.417], 25: [449, 1.518], 30: [1067, 1.421], 35: [514, 1.467], 40: [2595, 1.461], 45: [1068, 1.462], 50: [1271, 1.493], 55: [209, 1.446], 60: [276, 1.505], 65: [28, 1.597], 70: [69, 1.598]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+[w3d_d128_L4 s0 d128 L4] ep01 val mae 3.644 ±1V 0.386 loss 4.009 lr 5.00e-04 (8s)
+[w3d_d128_L4 s0 d128 L4] ep02 val mae 1.807 ±1V 0.708 loss 2.109 lr 4.91e-04 (15s)
+[w3d_d128_L4 s0 d128 L4] ep03 val mae 1.716 ±1V 0.724 loss 1.950 lr 4.70e-04 (22s)
+[w3d_d128_L4 s0 d128 L4] ep04 val mae 1.577 ±1V 0.755 loss 1.779 lr 4.39e-04 (30s)
+[w3d_d128_L4 s0 d128 L4] ep05 val mae 1.526 ±1V 0.775 loss 1.706 lr 3.98e-04 (37s)
+[w3d_d128_L4 s0 d128 L4] ep06 val mae 1.543 ±1V 0.772 loss 1.717 lr 3.50e-04 (45s)
+[w3d_d128_L4 s0 d128 L4] ep07 val mae 1.512 ±1V 0.771 loss 1.685 lr 2.98e-04 (53s)
+[w3d_d128_L4 s0 d128 L4] ep08 val mae 1.462 ±1V 0.787 loss 1.631 lr 2.43e-04 (61s)
+[w3d_d128_L4 s0 d128 L4] ep09 val mae 1.452 ±1V 0.797 loss 1.616 lr 1.89e-04 (68s)
+[w3d_d128_L4 s0 d128 L4] ep10 val mae 1.437 ±1V 0.794 loss 1.598 lr 1.37e-04 (76s)
+[w3d_d128_L4 s0 d128 L4] ep11 val mae 1.496 ±1V 0.779 loss 1.659 lr 9.11e-05 (82s)
+[w3d_d128_L4 s0 d128 L4] ep12 val mae 1.449 ±1V 0.790 loss 1.606 lr 5.27e-05 (89s)
+[w3d_d128_L4 s0 d128 L4] ep13 val mae 1.431 ±1V 0.793 loss 1.588 lr 2.39e-05 (96s)
+[w3d_d128_L4 s0 d128 L4] ep14 val mae 1.440 ±1V 0.793 loss 1.594 lr 6.05e-06 (104s)
+[w3d_d128_L4 s0 d128 L4] ep15 val mae 1.436 ±1V 0.794 loss 1.591 lr 0.00e+00 (111s)
+[w3d_d128_L4 s0] BEST val mae 1.4312 ±1V 0.7935 | TEST mae 1.4679 ±1id 0.6037 exactV 0.3563 ±1V 0.7875 | params 1.13M 112s
+  test per-angle: {0: [118, 1.638], 5: [68, 1.261], 10: [178, 1.445], 15: [232, 1.433], 20: [466, 1.411], 25: [449, 1.561], 30: [1067, 1.423], 35: [514, 1.472], 40: [2595, 1.466], 45: [1068, 1.465], 50: [1271, 1.482], 55: [209, 1.465], 60: [276, 1.506], 65: [28, 1.741], 70: [69, 1.606]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+[loao40_d128_L4 s0 d128 L4] ep01 val mae 7.747 ±1V 0.109 loss 8.167 lr 5.00e-04 (3s)
+[loao40_d128_L4 s0 d128 L4] ep02 val mae 2.743 ±1V 0.502 loss 3.103 lr 4.90e-04 (5s)
+[loao40_d128_L4 s0 d128 L4] ep03 val mae 2.098 ±1V 0.640 loss 2.445 lr 4.70e-04 (7s)
+[loao40_d128_L4 s0 d128 L4] ep04 val mae 2.169 ±1V 0.618 loss 2.506 lr 4.38e-04 (8s)
+[loao40_d128_L4 s0 d128 L4] ep05 val mae 1.732 ±1V 0.721 loss 2.061 lr 3.98e-04 (10s)
+[loao40_d128_L4 s0 d128 L4] ep06 val mae 2.283 ±1V 0.584 loss 2.592 lr 3.50e-04 (12s)
+[loao40_d128_L4 s0 d128 L4] ep07 val mae 1.579 ±1V 0.766 loss 1.885 lr 2.98e-04 (14s)
+[loao40_d128_L4 s0 d128 L4] ep08 val mae 1.806 ±1V 0.719 loss 2.086 lr 2.43e-04 (15s)
+[loao40_d128_L4 s0 d128 L4] ep09 val mae 1.615 ±1V 0.765 loss 1.880 lr 1.88e-04 (17s)
+[loao40_d128_L4 s0 d128 L4] ep10 val mae 1.599 ±1V 0.769 loss 1.851 lr 1.37e-04 (19s)
+[loao40_d128_L4 s0 d128 L4] ep11 val mae 1.616 ±1V 0.762 loss 1.852 lr 9.09e-05 (22s)
+[loao40_d128_L4 s0 d128 L4] ep12 val mae 1.541 ±1V 0.774 loss 1.780 lr 5.26e-05 (24s)
+[loao40_d128_L4 s0 d128 L4] ep13 val mae 1.540 ±1V 0.778 loss 1.770 lr 2.39e-05 (26s)
+[loao40_d128_L4 s0 d128 L4] ep14 val mae 1.532 ±1V 0.780 loss 1.764 lr 6.04e-06 (28s)
+[loao40_d128_L4 s0 d128 L4] ep15 val mae 1.534 ±1V 0.781 loss 1.765 lr 0.00e+00 (30s)
+[loao40_d128_L4 s0] BEST val mae 1.5321 ±1V 0.7796 | TEST mae 3.7771 ±1id 0.2969 exactV 0.1955 ±1V 0.4521 | params 1.13M 31s
+  test per-angle: {0: [118, 2.338], 5: [68, 2.508], 10: [178, 1.978], 15: [232, 2.007], 20: [466, 2.687], 25: [449, 2.143], 30: [1067, 3.397], 35: [514, 5.011], 40: [2595, 1.554], 45: [1068, 5.009], 50: [1271, 6.963], 55: [209, 7.268], 60: [276, 8.525], 65: [28, 5.621], 70: [69, 8.32]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv
+[loao40_w3d_d128_L4 s0 d128 L4] ep01 val mae 8.009 ±1V 0.109 loss 8.423 lr 5.00e-04 (3s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep02 val mae 2.710 ±1V 0.526 loss 3.062 lr 4.90e-04 (5s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep03 val mae 1.943 ±1V 0.683 loss 2.299 lr 4.70e-04 (7s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep04 val mae 1.973 ±1V 0.675 loss 2.313 lr 4.38e-04 (9s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep05 val mae 2.286 ±1V 0.570 loss 2.588 lr 3.98e-04 (12s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep06 val mae 1.677 ±1V 0.741 loss 1.989 lr 3.50e-04 (14s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep07 val mae 1.665 ±1V 0.737 loss 1.964 lr 2.98e-04 (16s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep08 val mae 1.610 ±1V 0.762 loss 1.886 lr 2.43e-04 (18s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep09 val mae 1.767 ±1V 0.718 loss 2.024 lr 1.88e-04 (21s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep10 val mae 1.570 ±1V 0.771 loss 1.822 lr 1.37e-04 (23s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep11 val mae 1.629 ±1V 0.759 loss 1.857 lr 9.09e-05 (25s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep12 val mae 1.553 ±1V 0.773 loss 1.783 lr 5.26e-05 (27s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep13 val mae 1.550 ±1V 0.772 loss 1.771 lr 2.39e-05 (29s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep14 val mae 1.553 ±1V 0.772 loss 1.773 lr 6.04e-06 (31s)
+[loao40_w3d_d128_L4 s0 d128 L4] ep15 val mae 1.557 ±1V 0.776 loss 1.776 lr 0.00e+00 (33s)
+[loao40_w3d_d128_L4 s0] BEST val mae 1.5496 ±1V 0.7721 | TEST mae 3.8539 ±1id 0.2858 exactV 0.1852 ±1V 0.4394 | params 1.13M 34s
+  test per-angle: {0: [118, 2.39], 5: [68, 2.562], 10: [178, 1.817], 15: [232, 1.979], 20: [466, 2.64], 25: [449, 2.441], 30: [1067, 4.048], 35: [514, 4.832], 40: [2595, 1.579], 45: [1068, 5.415], 50: [1271, 6.609], 55: [209, 7.263], 60: [276, 8.215], 65: [28, 5.677], 70: [69, 8.413]}
+saved /home/mgt/projects/kilter-ml/results/runs.csv

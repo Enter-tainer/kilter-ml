@@ -1,0 +1,15 @@
+# data & checkpoints (large, external)
+data/
+ckpt/
+*.db
+*.pt
+*.npy
+__pycache__/
+*.pyc
+
+# scratch / local
+scratch/
+refs/
+
+# raw sweep logs (per-run JSON metrics are kept in results/json/)
+results/*.logresults/runs.csv

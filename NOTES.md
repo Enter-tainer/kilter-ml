@@ -1,0 +1,289 @@
+# Kilter ML — research notes
+
+Target: model that predicts Kilter Board climb difficulty from the hold set (set of holds + roles + angle),
+with an eye toward **generalizing to other boards** (Tension, MoonBoard, ...) later.
+
+## Data
+
+Sources (data/):
+- `kilter1.db` — Boardsesh snapshot 2026-10-03, `kilter/1` (layout 1): `board_climbs` + `board_climb_stats`.
+  Obtained from `https://boardsesh-board-snapshots.t3.tigrisfiles.io/board-snapshots/v1/manifest.json`.
+- `kilter_old.db` — last Aurora-era Kilter DB (`boardlib database kilter`, climbs to 2026-01):
+  geometry lookup only: `placements` (layout 1: 692) → `holes(x,y)` (inches), `placement_roles`, `difficulty_grades`.
+
+Units: hole coordinates are **inches** on a 12x12+kickboard board (x∈[-20,164], y∈[4,176]);
+board sizes vary (7x10 / 8x12 / 12x12 ±kickboard / 12x14 / 16x12), so **do not normalize by board size**.
+World frame: `x` lateral, `y` along wall; gravity decomposition `h=y·cosθ`, `n=y·sinθ`.
+
+Roles: role ids come in families (12/20/24/28/32/42=start, 13/…/43=hand, 14/…/44=finish, 15/…/45=foot),
+mapped to 4 classes start/hand/finish/foot. `sets`: Bolt Ons (1), Screw Ons (20).
+
+Build: `python src/build_dataset.py` → `data/processed/`:
+- `climbs.parquet` — 296,790 climbs (layout 1, listed, non-draft/hidden, 2–60 holds, ≥1 start & ≥1 finish)
+- `tokens.npz` — CSR token arrays: `offsets`, `placement` (int16, 0..691), `role` (int8 0..3), `set_id`, `x_in`, `y_in`
+  (3,809,579 tokens; mean 12.84 holds/climb, median 12, p95 23)
+- `samples.parquet` — 349,779 (climb × angle) rows with `difficulty_average`, `display_difficulty`,
+  `ascensionist_count`, `quality_average`, `benchmark_difficulty`, `grade_id`, `v_grade`, `split`,
+  `label_valid`, `usable` (= ascensionist_count≥5 & grade_id 10..33)
+- `placements.csv`, `difficulty_grades.csv`, `build_log.json`
+
+### Cleaning decisions (and why)
+- drop `is_listed=0` (88,745), n_holds outside 2..60 (209), no start/finish (2), parse failures (0).
+- `difficulty_average == 1.0` placeholder junk: 111 usable rows dropped via `label_valid` (grade_id 10..33).
+- duplicate hold-sets: 2,631 climbs in 1,221 groups share an exact `fp = sha1(sorted(placement:role))`.
+  **Split is grouped by fp** so a hold set never straddles train/val/test.
+- split: fp-grouped 80/10/10 (seed 42) → usable 69,227 train / 8,706 val / 8,608 test (52,720 distinct climbs).
+- sanity: parsed hole bounds equal `board_climbs.edge_{left,right,bottom,top}` for 500/500 random climbs;
+  rendered 12 climbs to `reports/sanity_climbs.png` (start low, finish top, feet orange — all plausible);
+  all placement ids resolve (0 missing over 20k climbs).
+
+### Stats snapshot
+- angles: 40° 111,574 · 45° 47,611 · 30° 46,569 · 50° 41,982 · 35° 22,224 · 20° 19,855 (all samples)
+- usable grade_id distribution peaks V3 12,904 / V4 11,923 / V5 11,856 / V6 8,215 / V8 7,978
+- ascensionist_count (usable): median 12, p90 138, p99 3,650, max 99,680 → use log/sqrt sample weights
+- difficulty scale: `difficulty_average` continuous on Kilter 1–39 id ladder (Font lowercase ↔ V; see `difficulty_grades.csv`)
+  V groups: V0=10–12, V1=13–14, V2=15, V3=16–17, V4=18–19, V5=20–21, V6=22, V7=23,
+  V8=24–25, V9=26, V10=27, V11=28, V12=29, V13=30, V14=31, V15=32, V16=33
+
+## Baseline (tabular, HistGradientBoosting, leakage-free geometry features only)
+
+`python src/baseline_gbdt.py` — 25 features (hold counts per role, bbox, nearest-neighbour reaches,
+y-sorted max gap, foot distance, density, angle, world-frame decompositions).
+Model: HGB(max_iter=400, lr=0.05, leaves=31, min_samples_leaf=60, l2=1.0, early_stopping on 10% of train).
+
+| split | MAE (id) | within±1 id | exact V | within±1 V |
+|---|---|---|---|---|
+| train | 1.642 | 54.5% | 33.5% | 74.3% |
+| val | 1.868 | 48.1% | 28.7% | 69.0% |
+| test | 1.870 | 48.0% | 28.7% | 68.6% |
+
+Per-angle test MAE: 40° 1.90, 45° 1.91, 50° 2.04, 30° 1.79, 35° 1.77, 20° 1.73.
+Mean-predictor MAE 3.70. (Larger HGB overfits: train 1.35 / test 1.86 with leaves=63/max_iter=600.)
+
+These numbers match the published Kilter tabular baseline (psark007: MAE ~1.89, within ±1 V ~68.7%)
+so the pipeline looks sound.
+
+## Research protocol
+- **Noise bar first**: 3 seeds per config; report mean ± std. Treat |Δ| < ~2σ_seed as no effect.
+- Grouped split by fingerprint (no leakage). Val for model selection, test only for final numbers.
+- Metrics: MAE on `difficulty_average` (id units); within±1 id; exact V / within±1 V; per-angle breakdown.
+- Features must not use label-derived aggregates (`ascensionist_count`, `quality`, hold-grade means) as inputs;
+  they may be used as sample weights / auxiliary targets only.
+- Ablation protocol (from SWE-PreTrain): when removing a component, refill params to keep non-embedding
+  param count matched; otherwise you're measuring capacity.
+
+## Hypotheses / experiment queue
+- H1 Set encoder (DeepSets/SetTransformer over hold tokens) beats GBDT (target: test MAE < 1.80, ±1V > 71%).
+- H2 Embedding granularity: geometry-only vs +placement-id vs +role embeddings vs +set. Does placement id
+  memorize layout 1 (and hurt cross-board transfer)?
+- H3 Hold embedding dropout (p=0.3–0.5) improves robustness / cross-board zero-shot.
+- H4 Multi-task heads help: ordinal grade CE (CORAL/CE) + quality + log-asc auxiliary.
+- H5 "Sequence" ordering hypothesis is false: canonical order vs reversed vs random permutation gives
+  same score as set encoder (i.e. no sequence signal exists).
+- H6 Architecture tricks from SWE-PreTrain ablation, tested with matched params & 3 seeds:
+  embedding norm, attention residual, short conv on token mixer, QK-norm, SwiGLU, mHC (n=2/4, static/dynamic).
+- H7 Scale grid: d ∈ {64, 128, 192}, layers ∈ {2, 4, 6}, heads ∈ {2, 4}, pooling ∈ {cls, mean, attn-pool}.
+- H8 Label noise: weight = f(ascensionist_count); curriculum (asc≥5 → asc≥1); estimate noise ceiling.
+- H9 Masked-hold pretraining (BERT-style) on all 296k climbs, fine-tune grade — helps or not?
+- H10 Cross-board: zero-shot and few-shot Kilter→Tension (snapshot tension/9 available) → which
+  features transfer (world coords, angle, hold type)? Needs hold-type proxy (we lack hold shapes for now).
+
+## Neural set encoder — first sweep (15 epochs, batch 512, lr 5e-4, ce_weight 0.3)
+
+Protocol: `src/train.py`, fp-grouped split, target `difficulty_average`, loss = weighted SmoothL1(β=1)
++ 0.3·CE(24 grade bins 10..33), w = sqrt(log1p(asc)) normalized. val used for early stop (best epoch),
+test reported at best-val checkpoint. 3 seeds for the base config only; single seed for the grid.
+
+| tag | params | val MAE | test MAE | test ±1V | test exactV |
+|---|---|---|---|---|---|
+| d128 L4 (3 seeds) | 0.87M | 1.466±0.020 | 1.509±0.037 | 0.777±0.011 | 0.354±0.010 |
+| d128 L2 | 0.48M | 1.454 | 1.508 | 0.777 | 0.344 |
+| d192 L4 | 1.92M | 1.436 | 1.487 | 0.786 | 0.358 |
+| d64 L4 | 0.24M | 1.461 | 1.528 | 0.775 | 0.347 |
+| d64 L2 | 0.14M | 1.493 | 1.547 | 0.766 | 0.342 |
+| **no placement ids** (geometry only) | 0.85M | 1.844 | 1.835 | 0.693 | 0.303 |
+| pid-dropout 0.5 | 0.87M | 1.486 | 1.534 | 0.770 | 0.348 |
+
+Baseline GBDT: test MAE 1.870, ±1V 0.686, exactV 0.287.
+
+Findings so far:
+- Neural set encoder beats GBDT clearly (1.51 vs 1.87 MAE; ±1V 78% vs 69%).
+- **Everything above the GBDT-geometry level comes from placement-id embeddings**: removing them
+  collapses to 1.835 test / 0.693 ±1V, which matches the GBDT geometry-only baseline (1.87). That is the
+  key limitation for cross-board transfer: our encoder currently memorises layout-1 hold identities,
+  not hold affordance. Hold-type/visual embeddings become the critical path for generalization.
+- Depth is cheap: L2 ≈ L4 at d=128; width buys a little (d192 → 1.487). 0.14M param d64L2 already 1.547.
+- pid-dropout 0.5: within noise-ish of base val (1.486) but test slightly worse (1.534) — will retest
+  with id-dropout variants (0.2/0.8) and with type-embedding experiments.
+
+Timing: ~7–8 s/epoch (batch 512, 69k train rows, 5060 Ti 16G), 15 epochs ≈ 100–115 s per run.
+Seed noise (base config, 3 seeds): test MAE std ≈ 0.037, ±1V std ≈ 0.011 — treat smaller deltas as noise.
+
+## Sweep 2 (single seed 0 each, 15 ep; seed noise ±0.037)
+
+| arm | val MAE | test MAE | test ±1V | test exactV | note |
+|---|---|---|---|---|---|
+| base (seed0) | 1.453 | 1.514 | 0.777 | 0.349 | |
+| ce0 (no grade-bin CE) | 1.448 | 1.501 | 0.778 | 0.349 | no gain |
+| ce1 (λ=1.0) | 1.443 | 1.494 | 0.781 | 0.353 | maybe tiny |
+| weighting none | 1.442 | 1.496 | 0.782 | 0.352 | same as sqrtlog |
+| weighting log | 1.455 | 1.500 | 0.782 | 0.356 | no diff |
+| qk-norm | 1.454 | 1.500 | 0.779 | 0.351 | no diff (stable already) |
+| **swiglu** | **1.420** | **1.452** | **0.787** | **0.366** | best single change |
+| emb-norm | 1.444 | 1.488 | 0.784 | 0.350 | slight |
+| layerscale | 1.453 | 1.503 | 0.778 | 0.351 | no diff |
+| attnres | 1.442 | 1.479 | 0.781 | 0.357 | slight |
+| shortconv | 1.449 | 1.514 | 0.778 | 0.345 | no diff |
+
+Read: most single-arm deltas are inside seed noise; only swiglu looks promising (needs 3-seed confirm).
+
+## Unseen-hold OOD probe (`src/make_ood_split.py 0.05`)
+- 5% placements (35/692) held out; 123,792/296,790 climbs (42%) touch a held-out hold.
+- Train/val exclude all touching climbs; OOD test = climbs that touch ≥1 held-out placement (usable samples ~36k).
+- Question: how much does the model degrade when those placement ids are literally unseen?
+- Runs: `ood_base` (train excl, test on OOD climbs), `excl_base` (train excl, test on normal split).
+
+## Sweep 3 — 3-seed confirmation + OOD probe
+
+3 seeds each (u=seed noise ±0.037 test MAE for base):
+
+| arm | params | val MAE | test MAE | test ±1V | exactV |
+|---|---|---|---|---|---|
+| base d128L4 | 0.87M | 1.466±0.020 | 1.509±0.037 | 0.777±0.011 | 0.354±0.010 |
+| **swiglu** | 1.13M | 1.412±0.012 | **1.455±0.013** | 0.792±0.005 | 0.364±0.002 |
+| attnres | 0.87M | 1.433±0.008 | 1.480±0.004 | 0.783±0.003 | 0.357±0.002 |
+| emb-norm | 0.87M | 1.435±0.010 | 1.479±0.008 | 0.785±0.003 | 0.355±0.005 |
+| ce1 (λ=1.0) | 0.87M | 1.434±0.008 | 1.482±0.011 | 0.785±0.004 | 0.351±0.002 |
+| **combo** (swiglu+attnres+embnorm) | 1.13M | 1.417±0.020 | **1.450±0.020** | 0.791±0.007 | 0.363±0.003 |
+
+- SwiGLU is a real win (not seed noise). attnres / emb-norm / ce1 each small (~0.03), combo ≈ swiglu alone.
+- OOD probe (5% placements unseen, train excludes touching climbs):
+  - `ood_base` (unseen-hold test): test MAE 1.559, ±1V 0.773, exactV 0.355
+  - `excl_base` (same model, normal test subset): test MAE 1.562, ±1V 0.754, exactV 0.340
+  - → **no measurable penalty from unseen placement ids** (a climb has ~13 holds; at most 1–2 are unseen).
+    Consistent with noids (all ids gone → 1.835): hold-id signal is useful in aggregate but not a brittle
+    per-hold lookup table; geometry carries most of the rest. Still, cross-board will need a replacement
+    for the id signal (hold-type embedding) to recover the ~0.3 MAE it supplies.
+
+New default config for further sweeps: `--swiglu --attnres --emb-norm` ("combo").
+
+## Near-duplicate climbs (EDA, `src/eda_neardupe.py`)
+Hold-set Jaccard over usable climbs (placeholder roles ignored):
+- J≥0.7: 3,256 pairs, 3,152 climbs (6.0% of 52,720); J≥0.8: 4.1%; J≥0.9: 2.1%; J=1.0: 519 climbs (1.0%)
+- same-angle near-dupe pairs (J≥0.7): |Δgrade| mean 1.25, median 0.97, within1 57%, within2 81%
+  vs random same-angle pairs mean 5.19. → near-identical climbs still differ ~1 grade (voter noise /
+  near-dup isn't identical), so the label noise floor for MAE is probably ~0.8–1.0.
+- Implication: few exact twins → retrieval/kNN prior helps only a minority; a distribution target is still
+  the right call for noise modelling (predict σ / ordinal CDF), and soft spatial MLM target makes more sense
+  than hard placement CE.
+
+## Sweep 4 — grid over dim × layers (combo arch, 1 seed each) + extras
+
+| d×L | params | val MAE | test MAE | test ±1V | exactV |
+|---|---|---|---|---|---|
+| d64 L2 | 0.17M | 1.444 | 1.501 | 0.783 | 0.346 |
+| d64 L4 | 0.30M | 1.432 | 1.489 | 0.780 | 0.351 |
+| d64 L6 | 0.44M | 1.430 | 1.483 | 0.784 | 0.351 |
+| d128 L2 | 0.60M | 1.424 | 1.489 | 0.782 | 0.356 |
+| d128 L4 | 1.13M | 1.432 | 1.465 | 0.787 | 0.359 |
+| d128 L6 | 1.66M | 1.426 | 1.457 | 0.790 | 0.356 |
+| d192 L2 | 1.32M | 1.427 | 1.469 | 0.787 | 0.356 |
+| **d192 L4** | 2.50M | 1.424 | **1.439** | 0.796 | 0.367 |
+| **d192 L6** | 3.68M | **1.412** | 1.441 | 0.794 | 0.368 |
+| d256 L2 | 2.32M | 1.448 | 1.489 | 0.778 | 0.357 |
+| d256 L4 | 4.42M | 1.419 | 1.464 | 0.789 | 0.361 |
+| d256 L6 | 6.52M | 1.426 | 1.452 | 0.794 | 0.368 |
+| extras @d128 L4 | | | | | |
+| heads=8 | 1.13M | 1.426 | 1.471 | 0.787 | 0.365 |
+| pool=mean | 1.11M | 1.411 | 1.448 | 0.792 | 0.361 |
+| **angle-Film** | 1.14M | 1.407 | **1.435** | 0.794 | 0.366 |
+| min-asc=2 | 1.13M | 1.432 | 1.464 | 0.791 | 0.362 |
+
+Read: bigger/deeper helps up to d192 L4 (~2.5M); d256 gives nothing more. d≤128 loses ~0.03–0.06.
+pool=mean and angle-Film each look like small wins (~0.02–0.03, at the edge of seed noise, need 3-seed confirm — sweep5).
+min-asc=2 (≈2× data, noisier labels) no change.
+
+## Sweep 5 — confirmations + H9 MLM pretrain fine-tune (big win)
+
+| tag | n | val MAE | test MAE | test ±1V | exactV |
+|---|---|---|---|---|---|
+| g_d192_L4 (combo, d192) | 3 | 1.421±0.007 | 1.440±0.002 | 0.795±0.001 | 0.364±0.003 |
+| afilm_d128_L4 | 3 | 1.408±0.003 | 1.443±0.007 | 0.792±0.002 | 0.367±0.004 |
+| afilm_poolmean_d128_L4 | 2 | 1.398±0.010 | 1.432±0.020 | 0.796±0.000 | 0.366±0.011 |
+| afilm_d192_L4 | 1 | 1.420 | 1.448 | 0.794 | 0.364 |
+| **ft_mlm_d128_L4** (MLM→fine-tune) | 2 | **1.288±0.004** | **1.311±0.003** | **0.832±0.001** | **0.387±0.002** |
+| probe_mlm_d128_L4 (frozen encoder + head) | 1 | 1.855 | 1.872 | 0.694 | 0.292 |
+
+**H9 result: masked-hold pretraining is a large, reproducible win** — test MAE 1.311 vs 1.450 scratch
+(Δ≈0.14, ±1V 83.2% vs 79.1%, exactV 38.7% vs 36.3%); two seeds almost identical (1.313, 1.309).
+Frozen-encoder linear probe only 1.872 → the pretrained representation isn't linearly readable for grade;
+fine-tuning the whole encoder is what unlocks it (so pretraining is a good init / regularizer, not a
+"freeze and attach head" feature extractor).
+angle-Film (~1.443) and pool=mean (~1.432, 2 seeds) confirmed as small wins; d192 similar to d128 with
+these; pretrained fine-tune is still at d128.
+
+## Sweep 6 — soft-target MLM, coord frames, leave-one-angle-out
+
+| tag | n | val MAE | test MAE | test ±1V | exactV |
+|---|---|---|---|---|---|
+| ft_mlm_d128_L4 (hard CE MLM, 3 seeds) | 3 | 1.286±0.006 | 1.314±0.005 | 0.830±0.003 | 0.386±0.002 |
+| **ft_mlmsoft_d128_L4** (distance-kernel MLM, 2 seeds) | 2 | 1.277±0.004 | **1.302±0.006** | 0.834±0.005 | 0.394±0.001 |
+| rel_d128_L4 (centroid-relative coords, scratch) | 1 | 1.431 | 1.465 | 0.788 | 0.360 |
+| w3d_d128_L4 (3D gravity frame, scratch) | 1 | 1.431 | 1.468 | 0.788 | 0.356 |
+| loao40_d128_L4 (train only 40°, test all) | 1 | 1.532 | 3.777 | 0.452 | 0.196 |
+| loao40_w3d_d128_L4 | 1 | 1.550 | 3.854 | 0.439 | 0.185 |
+
+- soft (spatial-kernel) MLM beats hard placement CE slightly: 1.302 vs 1.314 (val also lower, exactV 39.4%);
+  consistent with the distance-reward intuition but Δ≈0.012 is near seed noise — keep soft version.
+- Translation-invariant rel coords and 3D gravity frame: **no in-distribution change** (±0.003) — as
+  expected the model already learns y×angle interaction; keep abs for simplicity (rel/3D may still matter
+  for cross-board / curved walls, untested).
+- Leave-one-angle-out is brutal: train on 40° only → test 30° 3.4, 45° 5.0, 50° 7.0 MAE. The model cannot
+  extrapolate the angle→grade relation it never saw (40° stays 1.55). Not a geometry failure — the label
+  shift with angle is large (30°−40° = −1.25, 50°−40° = +1.24). Proper version: predict an
+  angle-normalized difficulty or evaluate at the same angle. (LOAO raw is not a usable generalization test.)
+- `ft_mlm_afp` first attempt crashed (pool=mean changes head shape; pretrain loader now skips mismatched keys
+  and re-inits heads) — rerun in sweep7.
+
+## Sweep 7 — pretraining variants, d192, long-training control
+
+| tag | n | val MAE | test MAE | test ±1V | exactV |
+|---|---|---|---|---|---|
+| ft_mlmsoft_d128_L4 (3 seeds) | 3 | 1.275±0.004 | **1.303±0.004** | **0.834±0.004** | **0.393±0.002** |
+| ft_mlm_d128_L4 (3 seeds) | 3 | 1.286±0.005 | 1.314±0.005 | 0.831±0.003 | 0.386±0.002 |
+| ft_mlm_afp_d128_L4 (pretrained + angle-Film + pool-mean) | 2 | 1.292±0.006 | 1.316±0.002 | 0.828±0.005 | 0.386±0.001 |
+| ft_mlm_d192_L4 (d192 pretrain → fine-tune) | 1 | 1.284 | 1.334 | 0.823 | 0.381 |
+| long30_d128_L4 (scratch, 30 epochs) | 1 | 1.397 | 1.436 | 0.795 | 0.370 |
+
+- angle-Film / pool-mean don't stack with pretraining (1.316 vs 1.314) → keep simple cls_mean head.
+- d192 pretrain→fine-tune is worse than d128 (1.334 vs 1.314) despite better MLM acc (place 12.4% vs 9.3%);
+  likely under-trained/overfit at 12 ep pretrain; best overall stays **d128 L4, soft-MLM pretrain, fine-tune**.
+- compute control: 30-epoch scratch only gets 1.436 (val 1.397), far from 1.303 → the MLM gain is not
+  just "more epochs"; it's the representation learned from unlabeled climb structure.
+- H11 (in sweep8): heteroscedastic Laplace NLL head (μ, b) — test whether distributional head helps.
+
+Current best model: SetEncoder d128 L4 (SwiGLU, AttnRes, emb-norm, QK-norm off) + soft-MLM pretrain
+(12 ep, 15% masked, distance-kernel soft placement target σ=6cm, expected-distance 0.5) + 15-ep fine-tune
+(SmoothL1 + 0.3 CE(24 bins), w=sqrt(log1p asc)). test MAE 1.303±0.004, ±1id 65.8%, exactV 39.3%, ±1V 83.4%.
+
+## Sweep 8 — heteroscedastic (distributional) head
+- `nll_d128_L4` scratch: 1.470, 1.446 (≈ combo scratch, no gain)
+- `ft_mlmsoft_nll_d128_L4` (2 seeds): 1.301, 1.305 (≈ plain soft-MLM 1.303, no gain)
+- mean predicted Laplace scale b: 1.18 (pretrained) / 1.29 (scratch) grade steps — matches the
+  near-duplicate label disagreement (~1.25) → usable uncertainty estimate even though MAE unchanged.
+
+## Final state
+- Best: soft-MLM pretrain (d128 L4, 12 ep) → fine-tune (d128 L4 combo, 15 ep), 3 seeds:
+  test MAE 1.303±0.004, ±1id 65.8%, exactV 39.3%, ±1V 83.4%, 1.13M params, ~100 s train.
+- Full report: `REPORT.md`. Reproduction commands there.
+- Not done yet / open: hold-type visual embeddings, Kilter→Tension cross-board, grade-conditioned MLM /
+  co-training, synthetic curved-wall pretraining, ordinal CDF / neighbor-soft distribution targets.
+
+## Experiment log
+- 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
+  exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
+- 2026-12-15: `featurize.py` token/climb features; `dataset.py`, `models.py` (SetEncoder), `train.py`;
+  sweep1 done (table above). Neural baseline d128L4 3 seeds: test MAE 1.509±0.037, ±1V 0.777±0.011.
+  Key finding: geometry-only ≈ GBDT; placement-id embeddings carry the gain.
+- 2026-12-15: angle analysis: within-climb grade std across angles ≈1.2; 30°−40° mean −1.25, 50°−40° +1.24;
+  39,016 usable climbs have only one usable angle — angle conditioning matters a lot.

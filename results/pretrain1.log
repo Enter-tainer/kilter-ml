@@ -1,0 +1,17 @@
+MLM: 267095 climbs, 522 steps/epoch, device cuda
+/home/mgt/projects/kilter-ml/src/pretrain.py:148: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  tot += float(loss) * o['n']; n += o['n']
+ep01 loss 6.351 place_acc 0.018 role_acc 0.495 (60s)
+ep02 loss 5.743 place_acc 0.034 role_acc 0.618 (119s)
+ep03 loss 5.521 place_acc 0.041 role_acc 0.638 (178s)
+ep04 loss 5.331 place_acc 0.048 role_acc 0.651 (235s)
+ep05 loss 5.124 place_acc 0.057 role_acc 0.665 (294s)
+ep06 loss 4.967 place_acc 0.065 role_acc 0.672 (357s)
+ep07 loss 4.829 place_acc 0.073 role_acc 0.674 (418s)
+ep08 loss 4.721 place_acc 0.079 role_acc 0.677 (481s)
+ep09 loss 4.639 place_acc 0.085 role_acc 0.678 (544s)
+ep10 loss 4.580 place_acc 0.089 role_acc 0.680 (602s)
+ep11 loss 4.545 place_acc 0.092 role_acc 0.681 (662s)
+ep12 loss 4.529 place_acc 0.093 role_acc 0.682 (721s)
+saved /home/mgt/projects/kilter-ml/ckpt/mlm_pretrain.pt

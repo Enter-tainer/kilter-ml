@@ -1,0 +1,101 @@
+# Kilter difficulty model — overnight report (2026-12-15/16)
+
+Goal: predict Kilter Board difficulty from the hold set + angle; learn what design/training/pipeline
+choices matter, with an eye to generalizing to other walls. Research log & details: `NOTES.md`.
+
+## TL;DR — best model
+
+**SetEncoder d128 × 4 layers (SwiGLU, AttnRes, emb-norm) + masked-hold soft-target pretraining
+(12 ep, 15% holds masked, distance-kernel placement target) → 15-epoch fine-tune**
+(regression SmoothL1 + 0.3·CE over 24 grade bins; sample weight √log(1+asc)).
+
+Test set (8,608 climb×angle rows, 52.7k distinct climbs, fingerprint-grouped split):
+- **MAE 1.303 ± 0.004** (Kilter difficulty-id scale, 1 id ≈ half a Font grade)
+- **±1 V-grade 83.4%**, exact V 39.3%, ±1 id 65.8%
+- 1.13M params, ~100 s training on a 5060 Ti 16G
+
+Progression (test MAE / ±1V / exactV):
+| model | MAE | ±1V | exactV |
+|---|---|---|---|
+| mean predictor | 3.699 | — | — |
+| GBDT geometry baseline (25 feats) | 1.870 | 68.6% | 28.7% |
+| SetEncoder scratch d128L4 (3 seeds) | 1.509±0.037 | 77.7% | 35.4% |
+| + SwiGLU + AttnRes + emb-norm ("combo") | 1.450±0.020 | 79.1% | 36.3% |
+| best grid point d192 L4 (2.5M) | 1.440±0.002 | 79.5% | 36.4% |
+| **+ soft-MLM pretrain → fine-tune (final)** | **1.303±0.004** | **83.4%** | **39.3%** |
+
+## Data pipeline (src/build_dataset.py, featurize.py)
+- Sources: Boardsesh snapshot `kilter1.db` (2026-10-03, layout 1: 385,746 climbs) + legacy Aurora
+  `kilter_old.db` for geometry (692 placements → holes x/y inches, placement_roles, difficulty_grades).
+- Clean: drop unlisted (88,745), 2–60 holds filter (209), no start/finish (2), parse failures (0);
+  drop placeholder `difficulty_average == 1.0` junk (111 usable rows); duplicate hold-sets (2,631 climbs
+  in 1,221 fp groups) → **split grouped by fingerprint** 80/10/10.
+- Kept 296,790 climbs (3.81M hold tokens); 349,779 (climb×angle) samples; **86,541 usable** (asc≥5,
+  grade 10–33): 69,227 train / 8,706 val / 8,608 test (52,720 distinct climbs).
+- Validation: parsed hole bounds == `edge_*` fields 500/500; 12-climb render `reports/sanity_climbs.png`.
+- Features: per hold x,y (m), nearest-hold / nearest-hand / nearest-foot distance, y-rank, role/set/placement
+  embeddings; per climb bbox etc; angle embed + scalar. 692-placement ids encode physical hold identity.
+
+## What worked (and by how much, test MAE)
+- **Masked-hold pretraining (biggest win): 1.450 → 1.303** (−0.15). Mask 15% of holds, predict
+  placement/role/set/xy on 267k unlabeled climbs (train+val only), then fine-tune.
+  - hard 692-way CE placement: 1.314±0.005 (3 seeds)
+  - **soft spatial target (Gaussian kernel σ=6cm over 692 placements + expected-distance 0.5): 1.303±0.004**
+  - linear probe (frozen encoder + head): 1.872 → the gain requires fine-tuning, not a frozen feature extractor
+  - 30-epoch scratch control: 1.436 → not just extra compute
+- SwiGLU FFN: 1.509 → 1.455 (real, 3 seeds). AttnRes + emb-norm: small (~0.03 each), combo 1.450.
+- Scale grid: d128→d192 gives ~0.02 (best 1.440 at d192 L4); d256 / L6 gives nothing more; d64 loses ~0.05.
+- angle-Film / mean-pool: small in-dist win (~0.02) but do not stack with pretraining.
+- Heteroscedastic Laplace NLL head (μ, b): MAE unchanged (1.301–1.305); mean predicted scale b≈1.17–1.18
+  grade steps ≈ the empirical near-duplicate label disagreement (|Δ| median 1.25) → sensible uncertainty.
+
+## What didn't matter / negative results
+- Placement-id embeddings removed → 1.835 (same as GBDT geometry 1.870): hold-identity is where the
+  scratch model's edge comes from. OOD probe (5% placements held out, 42% climbs excluded from training):
+  OOD test 1.559 vs same-model normal test 1.562 → no penalty for *some* unseen placement ids (a climb has
+  ~13 holds, few unseen). Cross-board still needs a hold-type/visual embedding to replace the id signal.
+- CE auxiliary weight (0 / 0.3 / 1.0), sample weighting (none / √log / log), min-asc=2 (2× noisier data),
+  qk-norm, layer-scale, short conv, more heads: all within seed noise.
+- Centroid-relative coords and 3D gravity frame (x, y·cosθ, y·sinθ): no in-distribution change (±0.003).
+  Kept for future cross-board/curved-wall work but not needed on flat boards.
+- Leave-one-angle-out (train 40° only): test 30°/45°/50° MAE 3.4/5.0/7.0 — model cannot extrapolate the
+  angle→grade shift it never saw (labels shift 30°−40°=−1.25, 50°−40°=+1.24). Not a geometry failure.
+- Near-duplicate analysis: Jaccard≥0.7 covers only 6% of climbs; those pairs' same-angle |Δgrade| mean 1.25
+  → irreducible label noise ≈ 1 grade; exact twins are rare (1%), so kNN retrieval has limited reach.
+- Pretrained + angle-Film/pool-mean (1.316) ≈ pretrained alone; d192 pretrain→fine-tune worse (1.334).
+
+## Same climb → difficulty at different angles (`src/curve.py`)
+Curve model: encoder is angle-agnostic; pooled climb embedding + 15 learned angle tokens → per-angle MLP
+head outputs the whole 0–70° curve in one forward pass; loss = weighted SmoothL1 over observed angles only
+(52,720 climbs with ≥1 usable angle; 13,600+ climbs have ≥2 angles). Compare with the per-sample model
+(which already takes angle as input and can simply be queried at 15 angles).
+
+| model | test MAE (all observed entries) | multi-angle climbs (n=1,361) | Δ(angle) corr | Δ MAE |
+|---|---|---|---|---|
+| curve model, scratch | 1.534 | 1.487 | 0.669 | 1.210 |
+| curve model, soft-MLM pretrain (2 seeds) | 1.318 (1.323/1.313) | 1.259 | 0.682 / 0.692 | 1.176 |
+| per-sample best (soft-MLM pretrain) | 1.303 | — | — | — |
+
+Findings: (1) yes — difficulty at any angle is predictable, and pretraining helps here too (1.534→1.318);
+(2) joint curve model is within ~0.015 MAE of the per-sample model and gives a consistent full curve from
+one forward pass, plus uncertainty from the per-angle distribution; (3) predicted angle-differences track
+true differences with r≈0.68–0.69 (Δ MAE ≈1.17 id) — the angle slope is learnable but noisy, and angles with
+few labels (65–70°) stay worse (1.4–1.9 MAE); (4) leaving an angle completely out of training still fails
+(to be fixed via angle-normalized difficulty or smooth/monotonic curve parametrisation).
+
+## Suggested next steps
+1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) so the model transfers
+   to Tension / MoonBoard (Tension snapshot tension/9 is available, 7.3万 climbs).
+2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
+   targets (CORAL ordinal CDF / neighbour-smoothed soft labels).
+3. Unlabeled wall-shape generalization: pretrain with synthetic warps (no labels needed), then fine-tune.
+4. Uncertainty: calibrate predicted b against ascensionist count / vote spread.
+
+## Reproduce final model
+```bash
+cd src
+PY=python   # torch + deps
+$PY pretrain.py --dim 128 --layers 4 --epochs 12 --batch 512 --lr 5e-4 --soft --out ckpt/mlm_soft.pt
+$PY train.py --dim 128 --layers 4 --epochs 15 --batch 512 --lr 5e-4 \
+     --swiglu --attnres --emb-norm --pretrained ../ckpt/mlm_soft.pt --seed 0 --tag final
+```
