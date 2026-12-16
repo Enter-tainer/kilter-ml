@@ -845,6 +845,21 @@ Started LOO-grasshopper sweeps: (A) CLS+maskmean concat (`vision_dino_cls_mask.n
 CLS+maskmean (`vision_dino_gray_cls_mask.npy`), (C) PCA-128 of board-z-normalized hybrid DINOv2+DINOv3 maskmean
 (fit excluding grasshopper, 88.9% variance) (`vision_hybrid_pca128.npy`).
 
+## CLS+mask concat, grayscale, PCA-128 hybrid experiments (grasshopper LOO, 2026-12-16)
+- **CLS + maskmean concat** (`vision_dino_cls_mask.npy`, 768-d): in-domain Kilter 1.2769, TB1 1.2596,
+  TB2M 1.1095, TB2S 1.1324, decoy 1.1503, soill 1.0488, touchstone 1.2649; zero-shot **2.4439** (worse than
+  CLS 2.1269 / maskmean 2.0520) — added CLS dims overfit cross-board.
+- **Grayscale CLS+maskmean** (`vision_dino_gray_cls_mask.npy`): Kilter 1.2783, TB1 1.2775, TB2M 1.1016,
+  TB2S 1.1534, decoy 1.0649, soill 1.2228, touchstone 1.5897; zero-shot **2.6953** (worse) — removing color
+  hurts; color carries useful hold-type/style signal despite pollution diagnostics.
+- **PCA-128 of board-z-normalized DINOv2+DINOv3 maskmean** (768→128, fit excluding grasshopper, 88.9% var):
+  Kilter 1.2847, TB1 1.2683, TB2M 1.1036, TB2S 1.1746, decoy 1.0715, soill 1.1426, touchstone 1.4897;
+  zero-shot grasshopper **1.9104** (exactV .305, ±1V .714) — **new best unseen-board** (vs raw hybrid 2.1580,
+  best single DINOv2 maskmean 2.0520). PCA on concatenated features denoises/regularizes and helps transfer.
+- Diagnostics on variants: grayscale board kNN acc still 0.882 → board identity is not only color (shape/style/
+  texture too); PCA-128 board kNN .846, color ridge R² even higher (.65–.80; PCA concentrates color variance)
+  yet generalizes better → PCA helps via regularization/denoising, not explicit color removal.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

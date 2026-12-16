@@ -233,6 +233,12 @@ Non-gated timm/vit_small_patch16_dinov3.lvd1689m mapped into transformers DINOv3
 DINOv3 maskmean Kilter 1.2694 (new best) but zero-shot grasshopper 2.821 vs DINOv2 maskmean 2.052; DINOv3 CLS
 zero-shot 2.589 vs DINOv2 CLS 2.127. Better in-domain, worse cross-board with per-board z-norm features.
 
+## Feature-variant results (2026-12-16)
+CLS+mask concat zero-shot 2.444; grayscale concatenated 2.695 (color removal hurts); **PCA-128 hybrid maskmean
+zero-shot 1.9104 (exactV .305, ±1V .714) — new best**, in-domain Kilter 1.2847. Feature diagnostics: board kNN
+acc .89-.92 (board-style pollution strong, survives grayscale .88); color ridge R² .5-.65; PCA improves by
+denoising even though color predictability rises.
+
 ## Suggested next steps (priority, updated 2026-12-16)
 1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
    (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with

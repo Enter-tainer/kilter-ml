@@ -24,3 +24,6 @@ loo_grasshopper_visonly_d23mask,vis,zero,2.158,0.2478,0.6618,3.1005,686
 loo_decoy_d23mask,vis,zero,2.7869,0.1581,0.5189,3.2948,291
 loo_grasshopper_visonly_tight_film,vis,zero,2.4739,0.2114,0.5831,3.1005,686
 loo_grasshopper_visonly_tight_cls,vis,zero,2.7128,0.1589,0.5321,3.1005,686
+loo_grasshopper_visonly_cls_mask,vis,zero,2.4439,0.2026,0.5787,3.1005,686
+loo_grasshopper_visonly_gray_cls_mask,vis,zero,2.6953,0.1749,0.5423,3.1005,686
+loo_grasshopper_visonly_hybrid_pca128,vis,zero,1.9104,0.3047,0.7143,3.1005,686
