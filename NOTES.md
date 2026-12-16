@@ -1038,6 +1038,17 @@ Results (`results/unseen_calibration_vismlp.csv`):
 - mean of two boards: k=20 1.944 vs base 2.030, ±1V ~70.3% vs ~67.1%; mixed per-board, single seed.
 Not adopted into release; flag kept. Need multi-seed confirmation before drawing conclusions.
 
+## Hand-crafted body-tension geometry probe (2026-12-16)
+Built 22 climb-level "body tension" layout features from token coordinates (hand-foot / hand-hand / foot-foot
+distances normalized by 1.75 m body height, hull area/perimeter, bbox, hand-foot centroid offset, barn-door
+proxy, hand span / 0.45 m shoulder width, start-finish span, hold density) and tested whether they explain
+release-model Kilter residuals (val n=9270, test n=9556; baseline test MAE 1.2872). Residual correlations
+were tiny (max |r| = 0.052 for mean hand-foot distance); ridge on [pred + features] fit on val gives test
+MAE 1.2857 (+0.0015, noise), HGB overfits val (1.192) and is worse on test (1.299). Conclusion: simple
+layout/body-tension summaries add essentially nothing beyond the current token geometry + set transformer;
+richer body mechanics (kinematic pose, beta) would need actual pose/beta supervision or a real body model,
+not more hand-crafted pair distances. Script `src/tension_probe.py`, JSON `results/tension_probe.json`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

@@ -1,0 +1,38 @@
+{
+  "hgb": {
+    "val_mae": 1.1919,
+    "test_mae": 1.2986,
+    "test_gain": -0.0114
+  },
+  "ridge": {
+    "val_mae": 1.2504,
+    "test_mae": 1.2857,
+    "test_gain": 0.0015
+  },
+  "baseline_val": 1.2519,
+  "baseline_test": 1.2872,
+  "residual_corr_val": {
+    "hf_mean": -0.052,
+    "all_mean": -0.049,
+    "hf_max": -0.048,
+    "hc_fc_dy": -0.042,
+    "width": -0.041,
+    "hull_per": -0.035,
+    "hh_mean": -0.035,
+    "hc_fc_dx": -0.034,
+    "hold_density": 0.034,
+    "hh_max": -0.033,
+    "hand_span_shoulder": -0.033,
+    "n_hands": 0.03,
+    "ff_mean": -0.03,
+    "ff_max": -0.03,
+    "n_holds": 0.029,
+    "height": -0.025,
+    "hull_area": -0.022,
+    "all_min": -0.022,
+    "hf_min": -0.019,
+    "barn_door": -0.016,
+    "n_feet": -0.011,
+    "start_finish": -0.007
+  }
+}
