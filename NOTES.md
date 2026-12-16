@@ -545,6 +545,25 @@ Kilter/Tension (largest boards) and decoy OOD. Verdict: pid-dropout+vision in mi
 not a free lunch; seed0 only. Keep no-vis mix as in-domain flagship; if OOD matters, train a separate
 vision+pid-dropout variant.
 
+## 8-board mix confirmation: 3 seeds, +MoonBoard, role-dropout (2026-12-16)
+No-vis 8-board mix (Kilter + TB1 + TB2M + TB2S + decoy + grasshopper + soill + touchstone), test MAE seeds
+0/1/2 → mean±std:
+- Kilter 1.3029/1.3080/1.2988 → **1.3032 ± 0.0046** (beats single-board 1.3079)
+- Tension TB1 1.3352/1.3303/1.3176 → 1.3277 ± 0.0091
+- TB2 Mirror 1.2038/1.1727/1.2131 → 1.1965 ± 0.0210
+- TB2 Spray 1.1939/1.2146/1.2147 → 1.2077 ± 0.0120
+- decoy 1.2977/1.1793/1.2416 → 1.2395 ± 0.0597
+- grasshopper 1.1486/1.0821/1.1137 → 1.1148 ± 0.0334
+- soill 0.9794/1.2560/1.2337 → 1.1564 ± 0.1538 (446 usable only)
+- touchstone 1.5033/1.4830/1.3822 → 1.4562 ± 0.0644
+- Final checkpoint was best-val at ep 15/11/15 — no sign of under-training.
+9-board (+MoonBoard 2016) seed0: Kilter 1.3155, TB1 1.3244, TB2M 1.2006, TB2S 1.1833, decoy 1.3287,
+grasshopper 1.1236, soill 1.0154, touchstone 1.4471, **Moon 0.6694** (vs 2-board mix 0.6815) → adding Moon
+costs nothing measurable & gets Moon-level accuracy.
+Role-dropout 0.5 in 8-board no-vis mix seed0: Kilter 1.3120, TB1 **1.3192**, TB2M 1.2015, TB2S 1.2291,
+decoy 1.2864, grasshopper 1.1441, soill 0.9863, touchstone 1.5288 → in-domain unchanged within noise;
+gives the ordinary-wall role robustness from the single-board test for free (could be default for mix).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

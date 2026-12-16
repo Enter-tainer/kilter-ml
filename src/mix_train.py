@@ -69,6 +69,7 @@ def main():
     ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
+    ap.add_argument('--role-dropout', type=float, default=0.0, help='prob of ordinary-wall heuristic role semantics per training sample')
     ap.add_argument('--pretrained', default='')
     ap.add_argument('--tag', default='mix')
     ap.add_argument('--save-model', default='')
@@ -93,7 +94,9 @@ def main():
     boards = []; po = 0; so = 0; vis_parts = []
     for name, d, ws in specs:
         npids = len(pd.read_csv(Path(d) / 'placements.csv'))
-        raws = {split: KilterDataset(split, 5, 'sqrtlog', data_dir=d) for split in ('train', 'val', 'test')}
+        raws = {split: KilterDataset(split, 5, 'sqrtlog', data_dir=d,
+                                     role_dropout=args.role_dropout if split == 'train' else 0.0)
+                for split in ('train', 'val', 'test')}
         unseen = None; has_unseen = None
         if args.ood_holdout > 0:
             rng_o = np.random.default_rng(args.seed * 1000 + len(boards))
@@ -227,7 +230,7 @@ def main():
                moon_test_exact_v=tm['moon']['exact_v'] if 'moon' in tm else None,
                moon_test_within1_v=tm['moon']['within1_v'] if 'moon' in tm else None,
                val_kilter=best_info[1].get('kilter'), val_tension=best_info[1].get('tension'),
-               val_moon=best_info[1].get('moon'), ood_holdout=args.ood_holdout)
+               val_moon=best_info[1].get('moon'), ood_holdout=args.ood_holdout, role_dropout=args.role_dropout)
     jdir = ROOT / 'results/json'; jdir.mkdir(exist_ok=True)
     (jdir / f"{args.tag}_s{args.seed}_{int(time.time())}.json").write_text(json.dumps(row, indent=1))
     df = pd.DataFrame([row]); df.to_csv(ROOT / 'results/runs.csv', mode='a', header=False, index=False)

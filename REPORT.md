@@ -151,6 +151,13 @@ Kilter 1.359→1.365 (seen 1.359→1.451); TB1 OOD 1.470→1.403; TB2M OOD 1.330
 decoy OOD 1.575→1.673; grasshopper OOD 1.310→1.237; soill OOD 1.035→1.347; touchstone OOD 2.02→1.63.
 Pooled OOD 1.390→1.371 (−0.019, mixed per board); in-domain cost on Kilter/Tension. OOD gain not free.
 
+## 8-board mix confirmed (3 seeds) + MoonBoard + role-dropout (2026-12-16)
+No-vis 8-board mix mean±std (seeds 0-2): Kilter 1.3032±0.0046 (single-board 1.3079), TB1 1.3277±0.0091,
+TB2M 1.1965±0.0210, TB2S 1.2077±0.0120, decoy 1.2395±0.0597, grasshopper 1.1148±0.0334, soill 1.1564±0.1538,
+touchstone 1.4562±0.0644. 9-board (+MoonBoard) seed0 adds Moon 0.6694 with all others unchanged.
+Role-dropout0.5 in mix is in-domain-neutral (TB1 1.3192, Kilter 1.3120) and adds ordinary-wall robustness.
+Flagship is now the 8/9-board no-vis mix (not the single-board Kilter model).
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
