@@ -204,12 +204,23 @@ in-domain Kilter 1.2830 (beats no-vis mix 1.3032), TB1 1.2570, TB2M 1.1064, TB2S
 3.07 no-vis LOO / 4.07 vis+pid. Architecture experiments now focused on vis-only. Hold absolute-size features
 extracted from patch silhouettes (hold_size_feats.npy in each processed dir).
 
-## Suggested next steps
-1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
-2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
-   targets (CORAL ordinal CDF / neighbour-smoothed soft labels).
-3. Unlabeled wall-shape generalization: pretrain with synthetic warps (no labels needed), then fine-tune.
-4. Uncertainty: calibrate predicted b against ascensionist count / vote spread.
+## Suggested next steps (priority, updated 2026-12-16)
+1. **Absolute hold size & shape features (high priority)**: physical size measured from patches
+   (`hold_size_feats.npy`: area in², equivalent diameter, bbox, clipped flag, fg fraction); size correlates with
+   difficulty (Kilter r=-0.28, grasshopper r=-0.16). First 3 integrations all hurt vis-only zero-shot
+   (2.13→2.52–2.77) and mostly hurt in-domain (residual-projection variant: Kilter ≈1.284, soill 0.973 better,
+   touchstone 1.470 worse) → needs cleaned masks (remove clipped border holds: touchstone 49%, TB2 13%),
+   size-only scalar/gated feature, mask-aware pooling, color+shape descriptors, or fold size into DINO input.
+2. **Vision-only architecture sweep**: visual projection width/MLP (32→64/128), DINOv2 CLS vs patch-token mean
+   vs base/with-registers, higher resolution, LoRA/fine-tuned DINOv2, SAM3 masks; grip-type supervision from
+   Roboflow/Kaggle 6-class hold datasets (no ready HF grip classifier weights; HF has detection-only models).
+3. **Unseen-board generalization benchmark**: test vis-only zero-shot/few-shot on multiple LOO target boards
+   (grasshopper 2.13 vs mean 3.10 currently), add hold-size/type features, track per-board zero-shot.
+4. **Wall-shape generalization**: world3d coords + synthetic curved-wall MLM/pretraining (unlabeled warps).
+5. **Data gaps**: Kilter 51 empty vision patches, touchstone clipped patches, Tension TB1 Oct snapshot refresh,
+   Kilter Homewall layout 8 dataset, SoiLL/Touchstone tiny data.
+6. **Flagship & reporting**: consolidate 8/9-board vis-only vs pid mix multi-seed; use split-conformal
+   intervals for reported uncertainty.
 
 ## Reproduce final model
 ```bash

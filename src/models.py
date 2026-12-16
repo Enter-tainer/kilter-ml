@@ -96,7 +96,8 @@ class SetEncoder(nn.Module):
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
-                 angle_linear=False, vision_table=None, sample_pid_dropout=0.0, cfeat_dim=6):
+                 angle_linear=False, vision_table=None, sample_pid_dropout=0.0, cfeat_dim=6,
+                 vis_proj_dim=32, hold_table=None):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -108,10 +109,15 @@ class SetEncoder(nn.Module):
         self.angle_linear = angle_linear
         self.use_ids = use_ids
         self.use_vision = vision_table is not None
+        self.vis_proj_dim = vis_proj_dim
+        self.hold_dim = int(hold_table.shape[1]) if hold_table is not None else 0
         self.sample_pid_dropout = sample_pid_dropout
         if self.use_vision:
             self.register_buffer('vis_table', vision_table.float())
-            self.vis_proj = nn.Linear(int(vision_table.shape[1]), 32)
+            self.vis_proj = nn.Linear(int(vision_table.shape[1]), vis_proj_dim)
+        if self.hold_dim > 0:
+            self.register_buffer('hold_table', hold_table.float())
+            self.hold_proj = nn.Linear(self.hold_dim, dim)
         self.nll = nll
         self.placement_dropout = placement_dropout
         self.pool = pool
@@ -122,7 +128,8 @@ class SetEncoder(nn.Module):
         self.role_emb = nn.Embedding(N_ROLES, 16)
         self.set_emb = nn.Embedding(n_sets, 8)
         self.pid_emb = nn.Embedding(n_placements, 32) if use_ids else None
-        tok_in = 6 + 16 + 8 + (32 if use_ids else 0) + (1 if use_mask_flag else 0) + (32 if self.use_vision else 0)
+        tok_in = (6 + 16 + 8 + (32 if use_ids else 0) + (1 if use_mask_flag else 0)
+                  + (self.vis_proj_dim if self.use_vision else 0))
         self.emb_norm = nn.LayerNorm(tok_in) if emb_norm else None
         self.tok_proj = nn.Linear(tok_in, dim)
 
@@ -172,12 +179,15 @@ class SetEncoder(nn.Module):
             parts.append(masked.unsqueeze(-1).to(tf.dtype))
         if self.use_vision:
             parts.append(self.vis_proj(self.vis_table[ids[..., 0]]))
+        # hold features are added after tok_proj (separate residual) so emb_norm is not diluted
         e = torch.cat(parts, dim=-1)
         if masked is not None:
             e = e * (~masked).unsqueeze(-1).to(e.dtype)
         if self.emb_norm is not None:
             e = self.emb_norm(e)
         x = self.tok_proj(e)
+        if self.hold_dim > 0:
+            x = x + self.hold_proj(self.hold_table[ids[..., 0]].to(x.dtype))
         ae = self.angle_emb(aidx)
         if self.angle_film:
             gb = self.angle_film_mlp(ae).unsqueeze(1)

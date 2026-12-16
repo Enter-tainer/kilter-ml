@@ -21,6 +21,7 @@ def main():
     ap.add_argument('--unknown', choices=['zero', 'mean'], default='zero')
     ap.add_argument('--no-vision', action='store_true')
     ap.add_argument('--no-ids', action='store_true', help='model trained --vision-only (no pid embeddings, shared set emb, n_sets=2)')
+    ap.add_argument('--vision-file', default='vision_dino.npy')
     ap.add_argument('--tag', default='unseen_vis')
     args = ap.parse_args()
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -31,7 +32,7 @@ def main():
     tdir = Path(args.data_dir)
     pl = pd.read_csv(tdir / 'placements.csv')
     n_gp = len(pl)
-    vf = np.load(tdir / 'vision_dino.npy').astype(np.float32)
+    vf = np.load(tdir / args.vision_file).astype(np.float32)
     assert len(vf) == n_gp, (len(vf), n_gp)
     vf = (vf - vf.mean(0, keepdims=True)) / (vf.std(0, keepdims=True) + 1e-5)
     base_v = sd['vis_table'] if 'vis_table' in sd else torch.zeros(NP, 384)
@@ -40,9 +41,22 @@ def main():
     vis_table[NP:] = torch.from_numpy(vf)
     if args.no_vision:
         vis_table[NP:] = 0.0
+    vpd = int(sd['vis_proj.weight'].shape[0]) if 'vis_proj.weight' in sd else 32
+    hold_dim = int(sd['hold_table'].shape[1]) if 'hold_table' in sd else 0
+    hold_table = None
+    if hold_dim > 0:
+        hf = np.load(tdir / 'hold_size_feats.npy').astype(np.float32)
+        assert len(hf) == n_gp
+        hf = hf * np.array([1 / 25.0, 1 / 5.0, 1 / 5.0, 1 / 5.0, 1.0, 1.0], dtype=np.float32)
+        hold_table = torch.zeros(NP + n_gp, hold_dim)
+        hold_table[:NP] = sd['hold_table']
+        hold_table[NP:] = torch.from_numpy(hf)
+        if args.no_vision:
+            hold_table[NP:] = 0.0
     model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=not args.no_ids, pool='cls_mean',
                        swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
-                       n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table).to(device)
+                       n_placements=NP + n_gp, n_sets=(2 if args.no_ids else NS + 2), vision_table=vis_table,
+                       vis_proj_dim=vpd, hold_table=hold_table).to(device)
     cur = model.state_dict(); new_sd = {}
     for k, v in cur.items():
         if k == 'pid_emb.weight':
@@ -57,6 +71,8 @@ def main():
             new_sd[k] = w
         elif k == 'vis_table':
             new_sd[k] = vis_table
+        elif k == 'hold_table':
+            new_sd[k] = hold_table
         elif k in sd and sd[k].shape == v.shape:
             new_sd[k] = sd[k]
         else:

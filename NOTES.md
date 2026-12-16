@@ -714,6 +714,22 @@ physical crop: Kilter 8.5in (resized), TB1 8.53in, TB2 12.09in, decoy 7.82in, gr
 soill 3.17, touchstone 4.49 (49% clipped at patch border -> underestimate). Summary
 `results/hold_size_summary.json`. Good candidate extra token features for vis-only architecture experiments.
 
+## Vision-only architecture experiments: hold-size features first pass (mixed) + patch-mean DINO ready
+Hold-size feature validation: per-sample mean equivalent diameter correlates with difficulty (Kilter r=-0.276,
+grasshopper r=-0.155 — bigger holds easier), so signal is real. Three integration attempts on 7-board vis-only LOO:
+1) raw concat into token input, per-board standardized: Kilter 1.3604, TB1 1.3679, TB2M 1.2329, TB2S 1.2601,
+   decoy 1.2981, soill 1.0942, touchstone 1.2832; zero-shot grasshopper 2.7660 (vs baseline 2.1269).
+2) same but fixed absolute scale (no per-board normalization): Kilter 1.3624, TB1 1.3595, TB2M 1.2423,
+   TB2S 1.1994, decoy 1.1933, soill 1.1769, touchstone 1.3593.
+3) residual projection `x += hold_proj(hold_feats)` after tok_proj (does not dilute emb_norm): Kilter 1.2839
+   (≈baseline 1.2830), TB1 1.2734, TB2M 1.1308, TB2S 1.1788, decoy 1.1106, soill 0.9726 (better), touchstone
+   1.4704 (worse), zero-shot grasshopper 2.5169 (vs 2.1269).
+→ naive engineered size features add noise/overfit and hurt zero-shot; likely DINO patch scale already encodes
+relative size, and mask clipping (touchstone 49%, TB2 13%) corrupts absolute estimates. Keep in todo: clean masks
+(avoid clipped borders / use alpha masks), try size-only scalar gate, mask-aware DINO pooling, and hold-type
+embeddings. Also generated DINOv2 patch-token-mean features (`vision_dino_patchmean.npy` all boards,
+`src/dino_patchmean_feats.py`) and added `--vision-file` switch for the next architecture runs.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

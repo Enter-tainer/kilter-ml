@@ -68,6 +68,9 @@ def main():
     ap.add_argument('--touchstone-dir', default='')
     ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
     ap.add_argument('--vision-only', action='store_true', help='no placement-id embeddings and no board/set conditioning: geometry+vision only (for unseen-board zero-shot tests)')
+    ap.add_argument('--vis-proj-dim', type=int, default=32, help='width of the visual feature projection')
+    ap.add_argument('--hold-feats', action='store_true', help='add engineered hold silhouette/size features (hold_size_feats.npy) per placement')
+    ap.add_argument('--vision-file', default='vision_dino.npy', help='per-placement vision feature filename inside each data dir')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
     ap.add_argument('--role-dropout', type=float, default=0.0, help='prob of ordinary-wall heuristic role semantics per training sample')
@@ -92,7 +95,7 @@ def main():
             specs.append((nm, dd, 1.0))
     if args.moonboard_dir:
         specs.append(('moon', args.moonboard_dir, args.moon_weight))
-    boards = []; po = 0; so = 0; vis_parts = []
+    boards = []; po = 0; so = 0; vis_parts = []; hold_parts = []
     for name, d, ws in specs:
         npids = len(pd.read_csv(Path(d) / 'placements.csv'))
         raws = {split: KilterDataset(split, 5, 'sqrtlog', data_dir=d,
@@ -125,15 +128,25 @@ def main():
         if unseen is not None:
             bd['test_ood'] = BoardDataset(mk_base('test', True), po, so_eff, 1.0, data_dir=d)
         if args.vision:
-            vp = Path(d) / 'vision_dino.npy'
+            vp = Path(d) / args.vision_file
             if vp.exists():
                 vf = np.load(vp).astype(np.float32)
                 assert len(vf) == npids, f'{name}: vision rows {len(vf)} != placements {npids}'
                 vf = (vf - vf.mean(0, keepdims=True)) / (vf.std(0, keepdims=True) + 1e-5)
             else:
                 vf = np.zeros((npids, 384), dtype=np.float32)
-                print(f'[vision] {name} has no vision_dino.npy -> zeros', flush=True)
+                print(f'[vision] {name} has no {args.vision_file} -> zeros', flush=True)
             vis_parts.append(vf)
+        if args.hold_feats:
+            hp = Path(d) / 'hold_size_feats.npy'
+            if hp.exists():
+                hf = np.load(hp).astype(np.float32)
+                assert len(hf) == npids, f'{name}: hold feats rows {len(hf)} != placements {npids}'
+                # keep ABSOLUTE physical scale (no per-board mean subtraction): fixed unit scales
+                hf = hf * np.array([1 / 25.0, 1 / 5.0, 1 / 5.0, 1 / 5.0, 1.0, 1.0], dtype=np.float32)
+            else:
+                hf = np.zeros((npids, 6), dtype=np.float32)
+            hold_parts.append(hf)
         boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so, n_places=npids, unseen=unseen))
         po += npids
         if not args.vision_only:
@@ -142,6 +155,7 @@ def main():
     if args.ood_holdout > 0:
         print('ood holdout boards:', [(b['name'], len(b['unseen']), len(b['splits']['train']), len(b['splits']['test_seen']), len(b['splits']['test_ood'])) for b in boards], flush=True)
     vision_table = torch.from_numpy(np.concatenate(vis_parts, 0)) if args.vision else None
+    hold_table = torch.from_numpy(np.concatenate(hold_parts, 0)) if args.hold_feats else None
     if args.vision:
         print('vision_table', tuple(vision_table.shape), 'boards', [(b['name'], b['n_places']) for b in boards], flush=True)
     coll = KilterDataset.collate
@@ -156,8 +170,9 @@ def main():
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
                        use_ids=not args.vision_only, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
-                       use_mask_flag=bool(args.pretrained), n_placements=NP, n_sets=NS,
-                       vision_table=vision_table, sample_pid_dropout=args.sample_pid_dropout).to(device)
+                       use_mask_flag=bool(args.pretrained),                       n_placements=NP, n_sets=NS,
+                       vision_table=vision_table, vis_proj_dim=args.vis_proj_dim,
+                       hold_table=hold_table, sample_pid_dropout=args.sample_pid_dropout).to(device)
     if args.pretrained:
         ck = torch.load(args.pretrained, map_location='cpu')
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
