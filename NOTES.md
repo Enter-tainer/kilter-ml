@@ -564,6 +564,25 @@ Role-dropout 0.5 in 8-board no-vis mix seed0: Kilter 1.3120, TB1 **1.3192**, TB2
 decoy 1.2864, grasshopper 1.1441, soill 0.9863, touchstone 1.5288 → in-domain unchanged within noise;
 gives the ordinary-wall role robustness from the single-board test for free (could be default for mix).
 
+## Community grade drift over time (Oct 3 → Dec 15, 2026 snapshots; `src/grade_drift.py`)
+Kilter shared (uuid,angle) rows n=365,034 with both difficulty_average:
+- 93.34% exactly unchanged; |Δ|>0.01 5.9%, >0.1 3.1%, >0.5 0.95%, >1 0.38%, >2 0.15%; mean signed Δ +0.0011 id
+  (no global inflation/deflation); direction up 3.1% / down 3.6% / same 93.3%; rounded grade changed 1.41%
+  (of changed: 45.7% up / 54.3% down). Mean |Δ| 0.024 id.
+- Drift is vote-driven: rows with δasc>0 = 14.4% (mean δasc 2.95); among δasc 0.5-2.5: 37.5% changed (mean|Δ|
+  0.165); δasc 2.5-10: 59% changed (0.156). Rows with no new votes: only 0.2% changed. High-vote rows stable:
+  asc≥100 mean|Δ| 0.011 despite 44% receiving updates (vs asc 5-10: 0.033).
+- By grade: low grades drift up slightly (10: +0.047, 12: +0.014, 14: +0.007), high grades drift down slightly
+  (26: −0.015, 28: −0.023, 30: −0.059, 32: −0.117; few rows) → mean reversion / noise averaging, not inflation.
+  By angle: similar magnitudes (~0.02-0.03 id) except low-sample 0°/5° (0.05-0.065).
+- quality_average also drifts: 9.7% changed, mean Δq +0.018.
+- Tension layout 9 (Oct→Dec): 90.5% unchanged, |Δ|>0.5 0.23%, rounded grade changed 0.52%, mean Δ +0.0004,
+  rows with new votes 10.9% → same picture (even more stable).
+- Web: kilterboard.io/support explicitly says grade = current weighted-average consensus and can change as people
+  vote; no periodic re-grade / scale change observed. Implication: labels are slightly non-stationary across
+  snapshots (53.9k Kilter rows changed between our two snapshots) — fine for refreshed retrain (1.303→1.307), and
+  argues against mixing snapshots in one train/test split without time awareness.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
