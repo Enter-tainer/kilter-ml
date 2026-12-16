@@ -193,6 +193,10 @@ Nominal 50/80/90/95 coverage: Laplace b 40.7/76.9/89.9/96.0 (width90 5.42) → g
 49.1/78.2/89.1/94.5 (5.31); per-asc-bucket conformal equalizes coverage across vote-count buckets. Use conformal
 intervals for reporting rather than raw b.
 
+## Unseen-board zero-shot with vision (LOO vision+pd0.5 model)
+Grasshopper test: 4.075 (vis, zero rows) / 3.995 (vis, mean) vs baseline 3.10 and no-vis LOO zero-shot 3.066 →
+hold images don't rescue unseen-board zero-shot. Few-shot labels remain the route.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional

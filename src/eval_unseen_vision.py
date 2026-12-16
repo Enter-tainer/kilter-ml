@@ -1,0 +1,94 @@
+"""Zero-shot eval on a held-out board with vision features: base LOO vision model, unknown pid/set rows,
+vision_table extended with the held-out board's normalized DINOv2 features."""
+import argparse, json
+from pathlib import Path
+import numpy as np, pandas as pd, torch
+from torch.utils.data import DataLoader
+from dataset import KilterDataset
+from models import SetEncoder
+from train import metrics
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@torch.no_grad()
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ckpt', required=True)
+    ap.add_argument('--data-dir', required=True)
+    ap.add_argument('--n-places', type=int, required=True)
+    ap.add_argument('--n-sets', type=int, required=True)
+    ap.add_argument('--unknown', choices=['zero', 'mean'], default='zero')
+    ap.add_argument('--no-vision', action='store_true')
+    ap.add_argument('--tag', default='unseen_vis')
+    args = ap.parse_args()
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    NP, NS = args.n_places, args.n_sets
+    sd = torch.load(args.ckpt, map_location='cpu')
+    if isinstance(sd, dict) and 'enc' in sd:
+        sd = sd['enc']
+    tdir = Path(args.data_dir)
+    pl = pd.read_csv(tdir / 'placements.csv')
+    n_gp = len(pl)
+    vf = np.load(tdir / 'vision_dino.npy').astype(np.float32)
+    assert len(vf) == n_gp, (len(vf), n_gp)
+    vf = (vf - vf.mean(0, keepdims=True)) / (vf.std(0, keepdims=True) + 1e-5)
+    base_v = sd['vis_table'] if 'vis_table' in sd else torch.zeros(NP, 384)
+    vis_table = torch.zeros(NP + n_gp, 384)
+    vis_table[:NP] = base_v
+    vis_table[NP:] = torch.from_numpy(vf)
+    if args.no_vision:
+        vis_table[NP:] = 0.0
+    model = SetEncoder(dim=128, layers=4, heads=4, dropout=0.1, ff_mult=4, use_ids=True, pool='cls_mean',
+                       swiglu=True, emb_norm=True, attnres=True, use_mask_flag=True,
+                       n_placements=NP + n_gp, n_sets=NS + 2, vision_table=vis_table).to(device)
+    cur = model.state_dict(); new_sd = {}
+    for k, v in cur.items():
+        if k == 'pid_emb.weight':
+            w = torch.zeros_like(v); w[:NP] = sd[k][:NP]
+            if args.unknown == 'mean':
+                w[NP:] = sd[k][:NP].mean(0)
+            new_sd[k] = w
+        elif k == 'set_emb.weight':
+            w = torch.zeros_like(v); w[:NS] = sd[k][:NS]
+            if args.unknown == 'mean':
+                w[NS:] = sd[k][:NS].mean(0)
+            new_sd[k] = w
+        elif k == 'vis_table':
+            new_sd[k] = vis_table
+        elif k in sd and sd[k].shape == v.shape:
+            new_sd[k] = sd[k]
+        else:
+            raise RuntimeError(f'unmatched {k}')
+    model.load_state_dict(new_sd); model.eval()
+
+    ds = KilterDataset('test', 5, 'sqrtlog', data_dir=str(tdir))
+    dl = DataLoader(ds, batch_size=512, collate_fn=KilterDataset.collate)
+    P, Y, V = [], [], []
+    for b in dl:
+        b = {k: v.to(device) for k, v in b.items()}
+        ids = b['ids'].clone()
+        if args.no_vision:
+            ids[..., 0] = NP       # all unknown -> unknown row, vis zero
+            ids[..., 2] = NS
+        else:
+            local_pid = ids[..., 0].clone()
+            ids[..., 0] = NP + local_pid   # row NP+i has zero pid_emb and grasshopper vision feature
+            ids[..., 2] = NS
+        p, _, _ = model(b['tf'], ids, b['cfeat'], b['aidx'], b['ascal'], b['mask'])
+        P.append(p.cpu().numpy()); Y.append(b['y'].cpu().numpy()); V.append(b['v'].cpu().numpy())
+    p, y, v = np.concatenate(P), np.concatenate(Y), np.concatenate(V)
+    m = metrics(p, y, v)
+    st = pd.read_parquet(tdir / 'samples.parquet')
+    tr = st[(st.split == 'train') & (st.label_valid == 1) & (st.ascensionist_count >= 5)]
+    mean_base = float(np.abs(y - tr.difficulty_average.mean()).mean())
+    print(f'[{args.tag} {args.unknown}{" novis" if args.no_vision else " vis"}] ZERO-SHOT test mae {m["mae"]:.4f} '
+          f'(n={len(y)}) | mean baseline {mean_base:.4f}', flush=True)
+    row = dict(tag=args.tag, mode='novis' if args.no_vision else 'vis', unknown=args.unknown,
+               test_mae=round(float(m['mae']), 4), exact_v=round(float(m['exact_v']), 4),
+               within1_v=round(float(m['within1_v']), 4), mean_baseline=round(mean_base, 4), n=int(len(y)))
+    pd.DataFrame([row]).to_csv(ROOT / 'results/unseen_board_results.csv', mode='a',
+                               header=not (ROOT / 'results/unseen_board_results.csv').exists(), index=False)
+
+if __name__ == '__main__':
+    main()

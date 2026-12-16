@@ -678,6 +678,18 @@ Using val (n=9,270) as calibration set, test (n=9,556) evaluation; central cover
 (Laplace over-covers high-vote climbs, under-covers low-vote ones). Recommendation: report conformal intervals
 (global or bucket) rather than raw Laplace b. JSON `results/conformal_calib.json`.
 
+## Unseen-board zero-shot with vision features (LOO vision+pid-dropout model)
+Train 7-board mix without grasshopper using `--vision --sample-pid-dropout 0.5` (seed0, 15ep; in-domain boards
+degrade as expected: Kilter 1.3994, TB1 1.4005, TB2M 1.2662, TB2S 1.2628, decoy 1.2558, soill 1.0627,
+touchstone 1.3478). Extend model with 466 new pid rows (zero/mean init), 2 new set rows, and append normalized
+grasshopper `vision_dino.npy` rows to the vision table; eval grasshopper test (n=686):
+- vis + zero rows: MAE **4.0750**; vis + mean rows: 3.9947
+- same model with vision zeroed / unknown rows: 4.0395 / 4.0739
+- reference: no-vision 7-board LOO model zero-shot 3.0657; mean baseline 3.1005.
+→ Even with hold images, an unseen board zero-shot is not usable (and the vision+pid-dropout model is worse than
+the no-vis LOO model; it leans on vision only partially and has pid-conditioned projections). Confirms: need
+labels (few-shot works: 1.44 at 10%) to onboard a new board.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

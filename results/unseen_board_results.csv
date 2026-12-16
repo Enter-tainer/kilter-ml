@@ -1,3 +1,7 @@
 tag,unknown,ckpt,data_dir,test_mae,mean_baseline,n
 loo_grasshopper,zero,../ckpt/mix_loo_no_grasshopper_s0.pt,../data/cross/grasshopper/processed,3.0657,3.1005,686
 loo_grasshopper,mean,../ckpt/mix_loo_no_grasshopper_s0.pt,../data/cross/grasshopper/processed,4.201,3.1005,686
+loo_grasshopper_vis,vis,zero,4.075,0.1312,0.3805,3.1005,686
+loo_grasshopper_vis,vis,mean,3.9947,0.1312,0.3819,3.1005,686
+loo_grasshopper_vis,novis,zero,4.0395,0.1166,0.3382,3.1005,686
+loo_grasshopper_vis,novis,mean,4.0739,0.1268,0.3397,3.1005,686
