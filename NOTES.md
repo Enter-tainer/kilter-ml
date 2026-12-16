@@ -300,7 +300,42 @@ mapped by name; 4 sets -> hand/foot 0/1; angles differ: 40/30/20/45/35°). Clean
 - Pretrained init helps: scratch 1.509 → MLM-encoder 1.415 (−0.09) → Kilter-supervised 1.342 (−0.17).
   Caveat: Tension has only 21k train rows (vs 69k Kilter); salt with seed replicates before over-reading.
 - few-shot 5% runs were invalid: at 5% of rows with fixed 15 epochs there are only ~45 optimizer steps
-  (val MAE ~9–12). Rerun later with step-matched schedules (e.g. 300 epochs or fixed-steps).
+  (val MAE ~9–12). **Step-matched 10% few-shot** (batch 64, 19 ep = 646 steps vs 630 full): scratch 1.853,
+  +Kilter-MLM init 1.667, +Kilter-supervised init **1.649** (exactV 0.321→0.367→0.368, ±1V 0.733→0.755→0.756)
+  → the init gain is largest in the low-data regime (Δ≈−0.20 MAE).
+- Extra seeds: Kilter-supervised init 3 seeds **1.373±0.030** (1.342 / 1.402 / 1.375), scratch 1.509 (2 seeds),
+  Kilter-MLM init 1.415 (2 seeds).
+
+
+## Data refresh: 2026-12-15 Boardsesh snapshot (schema 16, v1-gzip manifest)
+
+New snapshot: `https://snapshots.boardsesh.com/board-snapshots/v1-gzip/manifest.json` → `kilter/1` built
+2026-12-15, 396,541 climbs / 387,947 stat rows (raw download 220.5 MB SQLite; note URL serves raw SQLite
+despite gzip manifest — content already decompressed by the mirror). `KILTER_SNAPSHOT` / `KILTER_OUT` env
+vars added to `build_dataset.py`, `featurize.py`, `pretrain.py`; built into `data/processed_v2/`.
+- Cleaned: **308,976 climbs** (3.96M tokens), 364,614 samples, **94,987 usable** (train 76,161 / val 9,270 / test 9,556; +12,186 climbs, +8,446 usable vs Oct snapshot), 59,239 usable climbs.
+- Same recipe retrained (soft-MLM d128L4 12 ep on v2 → 15-ep fine-tune, 3 seeds):
+  val 1.2657±0.002, **test MAE 1.307±0.001** (1.3079 / 1.3059 / 1.3071), exactV 40.1%, ±1V 83.4%.
+  v1 was 1.303±0.004 → **no measurable change**: +10% data does not move MAE (labels are noise-limited).
+- Artifacts: `ckpt/mlm_soft_v2.pt`, `ckpt/final_v2_s0.pt`, `results/preds_v2_s0.npz`, `results/json/v2_final_*.json`.
+
+
+## Hold-type / visual embedding — feasibility check
+- `boardlib images tension data/cross/tension_old.db data/cross/tension_images` works: 38 RGBA PNGs in
+  `product_sizes_layouts_sets/` (board layer renders, 1080 px wide; ~11 px/inch → a 15–25 cm hold ≈ 65–110 px).
+  Table `product_sizes_layouts_sets.image_filename` maps (product_size, layout, set) → image; placements
+  carry (hole x/y, set) so cropping a patch per placement is feasible → small CNN/ViT or hand features
+  (area from alpha, aspect ratio, brightness/edge density) as a cross-board hold-type embedding.
+- Kilter: `boardlib images kilter` is dead since 2026-03 and the legacy DB has no hold→product metadata, so
+  Kilter-side hold photos would need settercloset product scraping / manual mapping. Tension is the better
+  testbed for this idea; kept as future work.
+
+## Grade-conditioned masked-hold pretraining ("feed difficulty into pretraining")
+`pretrain.py --grade-cond`: labeled train+val climbs get a grade-bin embedding (25 bins, 24 = unknown) as an
+extra global-token input during pretraining; unlabeled climbs use the unknown token; at fine-tune the model
+uses unknown (24). On v2 data: pretrain place_acc 7.6% (vs 8.5% unconditional), fine-tune test MAE
+**1.304±0.005** (1.2991 / 1.3093), exactV 40.2%, ±1V 83.3% vs unconditional 1.307±0.001 / 40.1% / 83.4%
+→ within seed noise, no gain. Negative result for this variant.
 
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,

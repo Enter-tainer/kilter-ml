@@ -35,6 +35,8 @@ The split is grouped by hold-set fingerprint (80/10/10), so the same hold layout
 
 *Means ± sample std over seeds. Val is used for early stopping; test is reported at the best-val checkpoint. Full sweep tables and every run's JSON are in `NOTES.md` and `results/json/`.*
 
+**Data refresh (2026-12-15 Boardsesh snapshot):** rebuilding on the newer `kilter/1` snapshot (396,541 climbs → 308,976 clean climbs, 94,987 usable rows, +9.8%) and retraining the same recipe (3 seeds) gives test MAE **1.307 ± 0.001**, exact V 40.1%, ±1 V 83.4% — statistically unchanged from the 1.303 ± 0.004 above (the extra 10% data is inside label noise). Details in `NOTES.md`.
+
 ## Method
 
 <p align="center">
@@ -112,12 +114,16 @@ with the Kilter model / fine-tuned models (`src/cross_eval.py`, `src/cross_sweep
 | zero-shot Kilter model (hold-id embedding zeroed / mean) | 3.045 / 3.145 | 0.196 / 0.182 | 0.505 / 0.482 |
 | Tension from scratch (2 seeds) | 1.509 | 0.390 | 0.799 |
 | + Kilter soft-MLM pretrain init (2 seeds) | 1.415 | 0.389 | 0.823 |
-| + Kilter supervised final init (1 seed) | **1.342** | 0.409 | 0.842 |
+| + Kilter supervised final init (3 seeds) | **1.373 ± 0.030** | 0.402 | 0.828 |
+| **10% Tension data, step-matched** (630 optim steps, 1 seed) | | | |
+| scratch | 1.853 | 0.321 | 0.733 |
+| + Kilter MLM init | 1.667 | 0.367 | 0.755 |
+| + Kilter supervised init | **1.649** | 0.368 | 0.756 |
 
 Zero-shot does not transfer (different hold identities and layout) — it barely beats the mean predictor.
-But **initialising from Kilter weights helps Tension fine-tuning**: 1.509 → 1.415 (MLM encoder) → 1.342
-(supervised final, −0.17 MAE). Caveat: only 21k Tension training rows and 1–2 seeds; the 5% few-shot runs
-were invalid (too few optimizer steps at fixed epochs) and need a step-matched rerun.
+But **initialising from Kilter weights helps Tension fine-tuning**: 1.509 → 1.415 (MLM encoder) → 1.373
+(supervised final, 3 seeds; −0.14 MAE) and the gain is largest in the low-data regime (−0.20 on 10% of
+Tension data with matched optimizer steps).
 
 ## Key findings
 
@@ -138,6 +144,7 @@ were invalid (too few optimizer steps at fixed epochs) and need a step-matched r
 - **Pretrained d192:** worse after fine-tuning (1.334 vs 1.314) despite a better MLM loss.
 - **Leave-one-angle-out:** train on 40° only → 30° / 45° / 50° MAE 3.4 / 5.0 / 7.0. The failure is the unseen label shift (30°−40° = −1.25 id, 50°−40° = +1.24 id), not geometry.
 - **Frozen encoder + linear head:** 1.872 — pretraining provides a good initialization, not a linearly readable grade embedding.
+- **Grade-conditioned masked-hold pretraining** (extra grade-bin token during pretraining, unknown at inference): 1.304 ± 0.005 vs 1.307 ± 0.001 unconditional — no gain.
 
 ## Roadmap
 
@@ -164,6 +171,9 @@ src/
   eda_angles.py, eda_neardupe.py, eda_twin_v.py   # data analysis scripts
   summarize_results.py # aggregate results/json by tag
   run_sweep*.sh       # exact commands for every experiment batch
+  run_v2.sh           # 2026-12-15 snapshot rebuild + retrain (data/processed_v2)
+  tension2.sh         # Tension extra seeds + step-matched 10% few-shot
+  gradecond_v2.sh     # grade-conditioned masked-hold pretraining + fine-tune
   build_cross.py      # Tension layout-9 processed dataset (cross-board)
   cross_eval.py       # zero-shot Kilter->Tension eval (hold-id embedding zeroed/mean)
   cross_sweep.sh      # Tension scratch / pretrained-init / few-shot runs

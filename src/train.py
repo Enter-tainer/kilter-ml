@@ -152,15 +152,20 @@ def main():
     dl_va = DataLoader(va, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
     dl_te = DataLoader(te, batch_size=512, shuffle=False, collate_fn=KilterDataset.collate)
 
+    pre_cfg = {}
+    if args.pretrained:
+        ck = torch.load(args.pretrained, map_location='cpu')
+        if isinstance(ck, dict) and 'cfg' in ck:
+            pre_cfg = ck['cfg']
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=args.dropout,
                        ff_mult=args.ff_mult, placement_dropout=args.pid_dropout,
                        use_ids=not args.no_ids, pool=args.pool, qk_norm=args.qk_norm,
                        swiglu=args.swiglu, emb_norm=args.emb_norm, layerscale=args.layerscale,
                        attnres=args.attnres, shortconv=args.shortconv,
                        angle_film=args.angle_film,
-                       use_mask_flag=bool(args.pretrained), nll=args.nll).to(device)
+                       use_mask_flag=bool(args.pretrained), nll=args.nll,
+                       use_grade_cond=bool(pre_cfg.get('use_grade_cond', False))).to(device)
     if args.pretrained:
-        ck = torch.load(args.pretrained, map_location='cpu')
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
         cur = model.state_dict()
         # keep only architecture-matched params; always re-init the task heads (they were untrained in MLM)

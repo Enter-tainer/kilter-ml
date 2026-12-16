@@ -92,6 +92,19 @@ But **initialising from Kilter pretraining helps Tension fine-tuning**: scratch 
 init 1.415 → Kilter supervised init 1.342 (n=2/2/1 seeds). 5% few-shot runs were invalid (too few
 optimizer steps at fixed epochs) and need a step-matched rerun.
 
+
+## Data refresh (2026-12-15 snapshot)
+Rebuilt on the newer Boardsesh `kilter/1` snapshot (396,541 climbs; 308,976 clean climbs, 94,987 usable
+rows, +9.8%) with the same recipe, 3 seeds: test MAE **1.307 ± 0.001**, exact V 40.1%, ±1 V 83.4% — vs
+1.303 ± 0.004 on the Oct snapshot. No meaningful gain from +10% data (label-noise dominated).
+Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.sh`, `gradecond_v2.sh`.
+
+## Grade-conditioned MLM & Tension follow-ups
+- `pretrain.py --grade-cond` (grade-bin token injected into pretraining, unknown at inference): v2 fine-tune
+  1.304±0.005 vs 1.307±0.001 unconditional → no measurable gain (negative result).
+- Tension: Kilter-supervised init 3 seeds 1.373±0.030 (scratch 1.509, MLM init 1.415); **step-matched 10%
+  few-shot**: scratch 1.853 → MLM init 1.667 → supervised init 1.649 → Kilter init helps most with little data.
+
 ## Suggested next steps
 1. Hold-type/visual embedding (photos of holds → DINOv2/CLIP + attribute labels) so the model transfers
    to Tension / MoonBoard (Tension snapshot tension/9 is available, 7.3万 climbs).

@@ -14,3 +14,4 @@ refs/
 # raw logs & mixed-schema legacy csv (results/json/ is the source of truth)
 results/*.log
 results/runs.csv
+results/preds_v2_s0.npz

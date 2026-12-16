@@ -20,9 +20,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import os
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data'
-OUT = DATA / 'processed'
+SNAP = Path(os.environ.get('KILTER_SNAPSHOT', DATA / 'kilter1.db'))
+OUT = Path(os.environ.get('KILTER_OUT', DATA / 'processed'))
 OUT.mkdir(parents=True, exist_ok=True)
 
 FRAME_RE = re.compile(r'p(\d+)r(\d+)')
@@ -68,7 +70,7 @@ def main():
     placements, grades = load_geometry()
     print(f'placements(layout1)={len(placements)}  grades={len(grades)}')
 
-    new = sqlite3.connect(DATA / 'kilter1.db')
+    new = sqlite3.connect(SNAP)
     climbs = pd.read_sql_query(
         """select uuid, layout_id, setter_username, name, description, hsm,
                   edge_left, edge_right, edge_bottom, edge_top, frames,

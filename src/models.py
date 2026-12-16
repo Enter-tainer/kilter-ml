@@ -95,13 +95,14 @@ class SetEncoder(nn.Module):
                  placement_dropout=0.0, use_ids=True, pool='cls_mean',
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
-                 nll=False):
+                 nll=False, use_grade_cond=False):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
                         qk_norm=qk_norm, swiglu=swiglu, emb_norm=emb_norm, layerscale=layerscale,
                         attnres=attnres, shortconv=shortconv, angle_film=angle_film,
-                        use_mask_flag=use_mask_flag, nll=nll)
+                        use_mask_flag=use_mask_flag, nll=nll, use_grade_cond=use_grade_cond)
+        self.use_grade_cond = use_grade_cond
         self.use_ids = use_ids
         self.nll = nll
         self.placement_dropout = placement_dropout
@@ -123,7 +124,8 @@ class SetEncoder(nn.Module):
             nn.init.zeros_(self.angle_film_mlp.weight); nn.init.zeros_(self.angle_film_mlp.bias)
         self.cls = nn.Parameter(torch.zeros(1, 1, dim))
         nn.init.normal_(self.cls, std=0.02)
-        self.glob_proj = nn.Linear(6 + 32 + 1, dim)
+        self.grade_emb = nn.Embedding(25, 32) if use_grade_cond else None   # bins 0..23 + 24=unknown
+        self.glob_proj = nn.Linear(6 + 32 + 1 + (32 if use_grade_cond else 0), dim)
 
         self.shortconv = shortconv
         if shortconv:
@@ -143,7 +145,7 @@ class SetEncoder(nn.Module):
         self.reg = nn.Linear(dim // 2, 2 if nll else 1)
         self.cls_head = nn.Linear(dim // 2, N_BINS)
 
-    def encode(self, tf, ids, cfeat, aidx, ascal, mask, masked=None):
+    def encode(self, tf, ids, cfeat, aidx, ascal, mask, masked=None, grade_idx=None):
         parts = [tf, self.role_emb(ids[..., 1]), self.set_emb(ids[..., 2])]
         if self.use_ids:
             pe = self.pid_emb(ids[..., 0])
@@ -167,7 +169,12 @@ class SetEncoder(nn.Module):
             gb = self.angle_film_mlp(ae).unsqueeze(1)
             gam, bet = gb.chunk(2, dim=-1)
             x = x * (1 + gam) + bet
-        g = self.glob_proj(torch.cat([cfeat, ae, ascal.unsqueeze(-1)], dim=-1))
+        g_in = [cfeat, ae, ascal.unsqueeze(-1)]
+        if self.use_grade_cond:
+            if grade_idx is None:
+                grade_idx = torch.full((ids.shape[0],), 24, dtype=torch.long, device=ids.device)
+            g_in.append(self.grade_emb(grade_idx))
+        g = self.glob_proj(torch.cat(g_in, dim=-1))
         cls = self.cls.expand(x.shape[0], -1, -1)
         x = torch.cat([cls, g.unsqueeze(1), x], dim=1)
         pad = torch.cat([torch.zeros(x.shape[0], 2, dtype=torch.bool, device=x.device), mask], dim=1)
@@ -191,8 +198,8 @@ class SetEncoder(nn.Module):
         h = self.norm(h)
         return h, pad
 
-    def forward(self, tf, ids, cfeat, aidx, ascal, mask):
-        h, pad = self.encode(tf, ids, cfeat, aidx, ascal, mask)
+    def forward(self, tf, ids, cfeat, aidx, ascal, mask, grade_idx=None):
+        h, pad = self.encode(tf, ids, cfeat, aidx, ascal, mask, grade_idx=grade_idx)
         if self.pool in ('cls_mean', 'mean'):
             valid = (~pad[:, 2:]).unsqueeze(-1).to(h.dtype)
             mean = (h[:, 2:] * valid).sum(1) / valid.sum(1).clamp(min=1)

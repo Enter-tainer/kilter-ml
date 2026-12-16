@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'data' / 'processed'
+OUT = Path(__import__('os').environ.get('KILTER_OUT', ROOT / 'data' / 'processed'))
 INCH = 0.0254
 
 
