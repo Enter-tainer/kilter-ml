@@ -6,7 +6,7 @@ an implicit board token). Optional --mirror-aug applies to boards that have mirr
 import argparse, json, time
 from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn.functional as F
-from torch.utils.data import Dataset, DataLoader, ConcatDataset
+from torch.utils.data import Dataset, DataLoader, ConcatDataset, Subset
 from dataset import KilterDataset
 from models import SetEncoder
 from train import metrics, grade_ce
@@ -68,6 +68,7 @@ def main():
     ap.add_argument('--touchstone-dir', default='')
     ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
     ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
+    ap.add_argument('--ood-holdout', type=float, default=0.0, help='fraction of placements per board held out from train/val; test split reported seen vs ood (unseen pid rows zeroed)')
     ap.add_argument('--pretrained', default='')
     ap.add_argument('--tag', default='mix')
     ap.add_argument('--save-model', default='')
@@ -92,11 +93,32 @@ def main():
     boards = []; po = 0; so = 0; vis_parts = []
     for name, d, ws in specs:
         npids = len(pd.read_csv(Path(d) / 'placements.csv'))
+        raws = {split: KilterDataset(split, 5, 'sqrtlog', data_dir=d) for split in ('train', 'val', 'test')}
+        unseen = None; has_unseen = None
+        if args.ood_holdout > 0:
+            rng_o = np.random.default_rng(args.seed * 1000 + len(boards))
+            n_un = max(1, int(round(args.ood_holdout * npids)))
+            unseen = np.sort(rng_o.choice(npids, n_un, replace=False)).astype(np.int64)
+            off_, pid_ = raws['train'].off, raws['train'].pid
+            mark = np.isin(pid_, unseen).astype(np.int32)
+            has_unseen = np.add.reduceat(mark, off_[:-1]) > 0
+            assert len(has_unseen) == len(off_) - 1
+        def mk_base(split, want_ood=False):
+            raw = raws[split]
+            if unseen is None:
+                return raw
+            h = has_unseen[raw.climb_idx]
+            keep = h if want_ood else ~h
+            return Subset(raw, np.nonzero(keep)[0].tolist())
         bd = {}
-        for split in ('train', 'val', 'test'):
-            raw = KilterDataset(split, 5, 'sqrtlog', data_dir=d)
-            bd[split] = BoardDataset(raw, po, so, ws if split == 'train' else 1.0,
+        for split in ('train', 'val'):
+            bd[split] = BoardDataset(mk_base(split, False), po, so, ws if split == 'train' else 1.0,
                                      mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
+        bd['test_seen'] = BoardDataset(mk_base('test', False), po, so, 1.0,
+                                       mirror_aug=args.mirror_aug if name != 'kilter' else 0.0, data_dir=d)
+        bd['test'] = bd['test_seen']
+        if unseen is not None:
+            bd['test_ood'] = BoardDataset(mk_base('test', True), po, so, 1.0, data_dir=d)
         if args.vision:
             vp = Path(d) / 'vision_dino.npy'
             if vp.exists():
@@ -107,9 +129,11 @@ def main():
                 vf = np.zeros((npids, 384), dtype=np.float32)
                 print(f'[vision] {name} has no vision_dino.npy -> zeros', flush=True)
             vis_parts.append(vf)
-        boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so, n_places=npids))
+        boards.append(dict(name=name, splits=bd, pid_off=po, set_off=so, n_places=npids, unseen=unseen))
         po += npids; so += 2
     NP, NS = po, so
+    if args.ood_holdout > 0:
+        print('ood holdout boards:', [(b['name'], len(b['unseen']), len(b['splits']['train']), len(b['splits']['test_seen']), len(b['splits']['test_ood'])) for b in boards], flush=True)
     vision_table = torch.from_numpy(np.concatenate(vis_parts, 0)) if args.vision else None
     if args.vision:
         print('vision_table', tuple(vision_table.shape), 'boards', [(b['name'], b['n_places']) for b in boards], flush=True)
@@ -117,7 +141,10 @@ def main():
     tr = ConcatDataset([b['splits']['train'] for b in boards])
     dl_tr = DataLoader(tr, batch_size=args.batch, shuffle=True, collate_fn=coll)
     dl_val = {b['name']: DataLoader(b['splits']['val'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
-    dl_test = {b['name']: DataLoader(b['splits']['test'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
+    dl_test = {b['name']: DataLoader(b['splits']['test_seen'], batch_size=512, shuffle=False, collate_fn=coll) for b in boards}
+    if args.ood_holdout > 0:
+        for b in boards:
+            dl_test[b['name'] + '_ood'] = DataLoader(b['splits']['test_ood'], batch_size=512, shuffle=False, collate_fn=coll)
     n_val = {b['name']: len(b['splits']['val']) for b in boards}
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
@@ -139,6 +166,11 @@ def main():
                 w = cur[k].clone(); w[:v.shape[0]] = v; loaded[k] = w
         model.load_state_dict(loaded, strict=False)
         print('pretrained matched', len(loaded), 'of', len(cur), flush=True)
+    if args.ood_holdout > 0:
+        with torch.no_grad():
+            for b in boards:
+                rows = torch.from_numpy(b['unseen'] + b['pid_off']).to(device)
+                model.pid_emb.weight[rows] = 0.0
 
     n_params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd)
@@ -167,6 +199,9 @@ def main():
               + f" comb {comb:.3f} lr {sched.get_last_lr()[0]:.2e} ({time.time()-t0:.0f}s)", flush=True)
     model.load_state_dict(best_state)
     tm = {b['name']: evaluate(model, dl_test[b['name']], device, args.ce_weight) for b in boards}
+    if args.ood_holdout > 0:
+        for b in boards:
+            tm[b['name'] + '_ood'] = evaluate(model, dl_test[b['name'] + '_ood'], device, args.ce_weight)
     sec = time.time() - t0
     line = ' | '.join(f"{k.upper()} TEST mae {v['mae']:.4f} exactV {v['exact_v']:.4f} ±1V {v['within1_v']:.4f}"
                       for k, v in tm.items())
@@ -192,7 +227,7 @@ def main():
                moon_test_exact_v=tm['moon']['exact_v'] if 'moon' in tm else None,
                moon_test_within1_v=tm['moon']['within1_v'] if 'moon' in tm else None,
                val_kilter=best_info[1].get('kilter'), val_tension=best_info[1].get('tension'),
-               val_moon=best_info[1].get('moon'))
+               val_moon=best_info[1].get('moon'), ood_holdout=args.ood_holdout)
     jdir = ROOT / 'results/json'; jdir.mkdir(exist_ok=True)
     (jdir / f"{args.tag}_s{args.seed}_{int(time.time())}.json").write_text(json.dumps(row, indent=1))
     df = pd.DataFrame([row]); df.to_csv(ROOT / 'results/runs.csv', mode='a', header=False, index=False)

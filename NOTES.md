@@ -530,6 +530,21 @@ Train vision-only on TB1 full (test 1.5336), evaluate directly on TB2 layouts: T
 **5.295** (mean-pred baseline 3.912, n=1703); TB2 Spray **4.846** (baseline 3.854, n=1356) → fails; TB2 hold
 art/label scale doesn't transfer from TB1 zero-shot (cross-board needs joint training / board token, as mix does).
 
+### 8-board mix with placement holdout (`--ood-holdout 0.04`, 22ep, seed0; seen → OOD test MAE)
+No-vis baseline → +vision +pid-dropout0.5:
+- Kilter: 1.3588 → 1.4507 | OOD 1.3586 → 1.3650
+- Tension TB1: 1.3777 → 1.4654 | OOD 1.4698 → **1.4032**
+- TB2 Mirror: 1.3144 → 1.2808 | OOD 1.3297 → 1.3800
+- TB2 Spray: 1.3525 → 1.2843 | OOD 1.5294 → **1.3553**
+- decoy: 1.3486 → 1.3165 | OOD 1.5748 → 1.6729
+- grasshopper: 1.1684 → 1.1557 | OOD 1.3104 → **1.2369**
+- soill: 0.9304 → 1.0484 | OOD 1.0345 → 1.3471
+- touchstone: 2.1142 → 1.9050 | OOD 2.0200 → **1.6317**
+Pooled OOD (weighted by n): 1.390 → **1.371** (−0.019), driven by TB2 Spray/TB1/grasshopper; hurts seen on
+Kilter/Tension (largest boards) and decoy OOD. Verdict: pid-dropout+vision in mix is a small/net-mixed OOD gain,
+not a free lunch; seed0 only. Keep no-vis mix as in-domain flagship; if OOD matters, train a separate
+vision+pid-dropout variant.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

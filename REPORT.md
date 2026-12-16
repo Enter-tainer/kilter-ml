@@ -145,6 +145,12 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
 - TB1→TB2 zero-shot vision-only fails (TB2M 5.30 vs mean 3.91; TB2S 4.85 vs 3.85) — cross-board needs joint
   training/board conditioning (as the 8-board mix already does).
 
+## Mix OOD holdout check (2026-12-16, `mix_train.py --ood-holdout 0.04`)
+8-board mix, 22ep seed0, per-board 4% placements unseen; test seen→OOD: no-vis vs vision+pid-dropout0.5:
+Kilter 1.359→1.365 (seen 1.359→1.451); TB1 OOD 1.470→1.403; TB2M OOD 1.330→1.380; TB2S OOD 1.529→1.355;
+decoy OOD 1.575→1.673; grasshopper OOD 1.310→1.237; soill OOD 1.035→1.347; touchstone OOD 2.02→1.63.
+Pooled OOD 1.390→1.371 (−0.019, mixed per board); in-domain cost on Kilter/Tension. OOD gain not free.
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional
