@@ -1,0 +1,3 @@
+tag,ckpt,data_dir,test_mae,mean_baseline,n
+zeroshot_tb1_to_tb2m,../ckpt/vis_tb1_full.pt,../data/cross/tension10/processed,5.2951,3.9125,1703
+zeroshot_tb1_to_tb2s,../ckpt/vis_tb1_full.pt,../data/cross/tension11/processed,4.8456,3.8536,1356

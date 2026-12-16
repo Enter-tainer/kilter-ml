@@ -33,13 +33,14 @@ def evaluate(model, loader, device, ce_w=0.3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--mode', default='pid', choices=['pid', 'pid+vis', 'vis', 'full_pid', 'full_pid+vis'])
+    ap.add_argument('--mode', default='pid', choices=['pid', 'pid+vis', 'vis', 'full_pid', 'full_pid+vis', 'full_vis'])
     ap.add_argument('--data-dir', default=str(TDIR))
     ap.add_argument('--feats', default='')
     ap.add_argument('--unseen', type=int, default=-1, help='#held-out placements (-1 = max(4, round(0.04*N)))')
     ap.add_argument('--unseen-seed', type=int, default=0)
     ap.add_argument('--epochs', type=int, default=15); ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--min-steps', type=int, default=300, help='raise epochs so small datasets get at least this many optimizer steps (0=off)')
+    ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embeddings for the whole climb during training (forces vision use)')
     ap.add_argument('--dim', type=int, default=128); ap.add_argument('--layers', type=int, default=4)
     ap.add_argument('--batch', type=int, default=512); ap.add_argument('--lr', type=float, default=5e-4)
     ap.add_argument('--tag', default='')
@@ -90,7 +91,8 @@ def main():
 
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=4, dropout=0.1, ff_mult=4,
                        use_ids=use_ids, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
-                       vision_table=vt if use_vis else None).to(device)
+                       vision_table=vt if use_vis else None,
+                       sample_pid_dropout=args.sample_pid_dropout).to(device)
     # zero unseen pid rows so "unknown hold id" -> zero vector
     if not full and use_ids:
         with torch.no_grad():
@@ -132,7 +134,7 @@ def main():
         ts = evaluate(model, dl_te['seen'], device); to = evaluate(model, dl_te['ood'], device)
         line = (f"[{tag} s{args.seed}] val {best:.4f} | SEEN mae {ts['mae']:.4f} (n={ts['n']}) | OOD mae {to['mae']:.4f} "
                 f"(n={to['n']}, exactV {to['exact_v']:.4f}, ±1V {to['within1_v']:.4f}) | params {n_params/1e6:.2f}M {sec:.0f}s")
-        row = dict(tag=tag, data_dir=str(tdir), mode=args.mode, unseen=args.unseen, unseen_seed=args.unseen_seed, seed=args.seed,
+        row = dict(tag=tag, data_dir=str(tdir), mode=args.mode, pid_dropout=args.sample_pid_dropout, unseen=args.unseen, unseen_seed=args.unseen_seed, seed=args.seed,
                    val_mae=best, test_seen_mae=ts['mae'], test_seen_n=ts['n'], test_ood_mae=to['mae'],
                    test_ood_exact_v=to['exact_v'], test_ood_within1_v=to['within1_v'], test_ood_n=to['n'],
                    sec=round(sec, 1))

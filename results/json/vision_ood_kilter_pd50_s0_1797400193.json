@@ -1,0 +1,17 @@
+{
+ "tag": "vision_ood_kilter_pd50",
+ "data_dir": "../data/processed_v2",
+ "mode": "pid+vis",
+ "pid_dropout": 0.5,
+ "unseen": 28,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.4407875537872314,
+ "test_seen_mae": 1.4963287115097046,
+ "test_seen_n": 6171,
+ "test_ood_mae": 1.437318205833435,
+ "test_ood_exact_v": 0.3896602658788774,
+ "test_ood_within1_v": 0.7994091580502216,
+ "test_ood_n": 3385,
+ "sec": 76.5
+}

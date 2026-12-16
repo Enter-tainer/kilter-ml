@@ -1,0 +1,13 @@
+{
+ "tag": "vis_tb1_full",
+ "data_dir": "../data/cross/tension/processed",
+ "mode": "full_vis",
+ "unseen": 0,
+ "seed": 0,
+ "val_mae": 1.5162104368209839,
+ "test_mae": 1.5335742235183716,
+ "test_exact_v": 0.38509316770186336,
+ "test_within1_v": 0.797360248447205,
+ "n_test": 2576,
+ "sec": 32.2
+}

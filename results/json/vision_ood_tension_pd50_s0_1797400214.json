@@ -1,0 +1,17 @@
+{
+ "tag": "vision_ood_tension_pd50",
+ "data_dir": "../data/cross/tension/processed",
+ "mode": "pid+vis",
+ "pid_dropout": 0.5,
+ "unseen": 12,
+ "unseen_seed": 0,
+ "seed": 0,
+ "val_mae": 1.6677972078323364,
+ "test_seen_mae": 1.7096517086029053,
+ "test_seen_n": 1385,
+ "test_ood_mae": 1.7729723453521729,
+ "test_ood_exact_v": 0.3879093198992443,
+ "test_ood_within1_v": 0.7539882451721243,
+ "test_ood_n": 1191,
+ "sec": 16.0
+}

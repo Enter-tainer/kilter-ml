@@ -507,6 +507,29 @@ is what supplies unseen-hold/cross-board transfer (all OOD boards: vis-only best
 pid+vis fusion lets the model lean on pid and vision doesn't pay rent; next: pid-dropout / vision-only branch
 for generalization (or distill pid→vision) and evaluate OOD in the mix setting.
 
+## Follow-ups: pid-dropout, vision in mix with dropout, TB1→TB2 zero-shot (2026-12-16)
+### pid-dropout (sample-level: zero pid embedding for whole climb with p=0.5 during training; pid+vis)
+Unseen-hold OOD sweep (`src/vision_dropout_sweep.sh`; seen / OOD MAE vs pid+vis baseline and vis-only):
+- Kilter: 1.4963 / 1.4373 (pid+vis 1.4947/1.4335; vis 1.4688/1.3984) → no help
+- Tension TB1: 1.7097 / 1.7730 (pid+vis 1.7145/1.7694; vis 1.6779/1.7589) → no help
+- TB2 Mirror: **1.5554 / 1.5852** (pid+vis 1.6467/1.7143; vis 1.5937/1.6720) → best on both (+0.09/0.13 OOD vs pid+vis)
+- TB2 Spray: **1.5826 / 1.6921** (pid+vis 1.6592/1.7337; vis 1.6462/1.7015) → best seen, OOD ≈ vis
+- decoy: 1.4251 / 1.6126 (pid+vis 1.5898/1.6268; vis 1.4528/1.5259) → seen best, OOD worse than vis-only
+- grasshopper: 1.3225 / 1.1953 (pid+vis 1.3010/1.2094; vis 1.3945/1.2023) → OOD best, seen slightly worse
+→ Sample-level pid-dropout helps TB2 layouts (also improves seen) but is not a universal fix; vis-only still
+best/equal on most OOD boards. Kept as option (`--sample-pid-dropout` in vision_train.py & mix_train.py).
+### 8-board mix with vision + pid-dropout (seen-hold standard test, seed0)
+no-vis → +vision → +vision+pid-dropout0.5:
+Kilter 1.3029 → 1.4030 → 1.3775; TB1 1.3352 → 1.4382 → 1.3815; TB2M 1.2038 → 1.2562 → 1.2177;
+TB2S 1.1939 → 1.2969 → 1.2762; decoy 1.2977 → 1.4006 → **1.2893**; grasshopper 1.1486 → 1.1727 → **1.1189**;
+soill 0.9794 → 1.0549 → 1.0272; touchstone 1.5033 → 1.4873 → 1.5851.
+→ dropout recovers most vision damage & slightly beats no-vis on decoy/grasshopper, but no-vis remains best
+overall in-domain. Vision+pid-dropout belongs to the OOD/generalization model, not the in-domain scorer.
+### TB1 → TB2 zero-shot vision-only transfer (`src/eval_vision_cross.py`)
+Train vision-only on TB1 full (test 1.5336), evaluate directly on TB2 layouts: TB2 Mirror zero-shot MAE
+**5.295** (mean-pred baseline 3.912, n=1703); TB2 Spray **4.846** (baseline 3.854, n=1356) → fails; TB2 hold
+art/label scale doesn't transfer from TB1 zero-shot (cross-board needs joint training / board token, as mix does).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

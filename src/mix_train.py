@@ -67,6 +67,7 @@ def main():
     ap.add_argument('--soill-dir', default='')
     ap.add_argument('--touchstone-dir', default='')
     ap.add_argument('--vision', action='store_true', help='add DINOv2 hold-patch vision features per placement (vision_dino.npy in each data dir; zeros for boards without)')
+    ap.add_argument('--sample-pid-dropout', type=float, default=0.0, help='prob of zeroing pid embedding for the whole climb (forces vision use)')
     ap.add_argument('--pretrained', default='')
     ap.add_argument('--tag', default='mix')
     ap.add_argument('--save-model', default='')
@@ -122,7 +123,7 @@ def main():
     model = SetEncoder(dim=args.dim, layers=args.layers, heads=args.heads, dropout=0.1, ff_mult=4,
                        use_ids=True, pool='cls_mean', swiglu=True, emb_norm=True, attnres=True,
                        use_mask_flag=bool(args.pretrained), n_placements=NP, n_sets=NS,
-                       vision_table=vision_table).to(device)
+                       vision_table=vision_table, sample_pid_dropout=args.sample_pid_dropout).to(device)
     if args.pretrained:
         ck = torch.load(args.pretrained, map_location='cpu')
         sd = ck['enc'] if isinstance(ck, dict) and 'enc' in ck else ck
@@ -174,8 +175,8 @@ def main():
         torch.save(best_state, args.save_model); print('saved', args.save_model, flush=True)
     board_mae = {k: round(v['mae'], 4) for k, v in tm.items()}
     row = dict(tag=args.tag, seed=args.seed, dim=args.dim, layers=args.layers, heads=args.heads, ff_mult=4,
-               vision=int(args.vision), board_test_mae=json.dumps(board_mae),
-               dropout=0.1, pid_dropout=0.0, use_ids=1, pool='cls_mean', batch=args.batch, lr=args.lr,
+               vision=int(args.vision), pid_dropout=args.sample_pid_dropout, board_test_mae=json.dumps(board_mae),
+               dropout=0.1, use_ids=1, pool='cls_mean', batch=args.batch, lr=args.lr,
                wd=args.wd, epochs=args.epochs, ce_weight=args.ce_weight, min_asc=5, weighting='sqrtlog',
                qk_norm=0, swiglu=1, emb_norm=1, layerscale=0, attnres=1, shortconv=0, angle_film=0,
                pretrained=int(bool(args.pretrained)), freeze_encoder=0, coord_mode='abs', train_angle=-1,

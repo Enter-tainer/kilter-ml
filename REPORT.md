@@ -138,6 +138,13 @@ Also added: `KILTER_SNAPSHOT`/`KILTER_OUT` env support, `run_v2.sh`, `tension2.s
   pid memorization dominates in-domain; vision is for unseen holds (OOD vis-only best). Next: pid-dropout or
   vision-only branch in mix, not naive fusion.
 
+## Pid-dropout & cross-board zero-shot follow-ups (2026-12-16)
+- Sample-level pid-dropout 0.5: TB2 Mirror seen/OOD 1.555/1.585 (vs pid+vis 1.647/1.714), TB2 Spray 1.583/1.692;
+  no help on Kilter/TB1; vis-only still best on most OOD boards. 8-board mix vision+pid-dropout recovers most of
+  vision's in-domain damage (Kilter 1.403→1.378) and beats no-vis on decoy/grasshopper, but no-vis best overall.
+- TB1→TB2 zero-shot vision-only fails (TB2M 5.30 vs mean 3.91; TB2S 4.85 vs 3.85) — cross-board needs joint
+  training/board conditioning (as the 8-board mix already does).
+
 ## Suggested next steps
 1. Hold-type/visual embedding: done across 6+ boards (Kilter/TB1/TB2 Mirror/TB2 Spray/decoy/grasshopper; see cross-board vision section & figure); next: add vision channel to the big multi-board mix run, SAM3 clean masks as default, and cross-board zero-shot visual transfer probes.
 2. Grade-conditioned or co-training MLM (feed difficulty into pretraining; user idea) + distributional

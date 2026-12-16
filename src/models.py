@@ -96,7 +96,7 @@ class SetEncoder(nn.Module):
                  qk_norm=False, swiglu=False, emb_norm=False, layerscale=False,
                  attnres=False, shortconv=False, angle_film=False, use_mask_flag=False,
                  nll=False, use_grade_cond=False, n_placements=N_PLACEMENTS, n_sets=N_SETS,
-                 angle_linear=False, vision_table=None):
+                 angle_linear=False, vision_table=None, sample_pid_dropout=0.0):
         super().__init__()
         self.cfg = dict(dim=dim, layers=layers, heads=heads, dropout=dropout, ff_mult=ff_mult,
                         placement_dropout=placement_dropout, use_ids=use_ids, pool=pool,
@@ -108,6 +108,7 @@ class SetEncoder(nn.Module):
         self.angle_linear = angle_linear
         self.use_ids = use_ids
         self.use_vision = vision_table is not None
+        self.sample_pid_dropout = sample_pid_dropout
         if self.use_vision:
             self.register_buffer('vis_table', vision_table.float())
             self.vis_proj = nn.Linear(int(vision_table.shape[1]), 32)
@@ -156,6 +157,9 @@ class SetEncoder(nn.Module):
         parts = [tf, self.role_emb(ids[..., 1]), self.set_emb(ids[..., 2])]
         if self.use_ids:
             pe = self.pid_emb(ids[..., 0])
+            if self.training and self.sample_pid_dropout > 0:
+                kk = (torch.rand(pe.shape[0], 1, 1, device=pe.device) > self.sample_pid_dropout).to(pe.dtype)
+                pe = pe * kk
             if self.training and self.placement_dropout > 0:
                 keep = (torch.rand(pe.shape[0], pe.shape[1], 1, device=pe.device)
                         > self.placement_dropout).to(pe.dtype)

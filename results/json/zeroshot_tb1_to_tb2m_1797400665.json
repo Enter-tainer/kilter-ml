@@ -1,0 +1,8 @@
+{
+ "tag": "zeroshot_tb1_to_tb2m",
+ "ckpt": "../ckpt/vis_tb1_full.pt",
+ "data_dir": "../data/cross/tension10/processed",
+ "test_mae": 5.2951,
+ "mean_baseline": 3.9125,
+ "n": 1703
+}
