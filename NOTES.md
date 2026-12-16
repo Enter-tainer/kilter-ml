@@ -903,6 +903,13 @@ but hurts decoy slightly; target-dependent, PCA128 remains best grasshopper conf
   TB2S 1.2935, decoy 1.1462, soill 1.0382, touchstone 1.3949; zero-shot **2.8574** (worse than 1.9104) →
   oversampling small boards hurts cross-board transfer/in-domain. dropout run + color-jitter features next.
 
+## `--vis-dropout 0.3` + per-board ZCA whitening (2026-12-16)
+- `--vis-dropout 0.3` on PCA128: in-domain Kilter 1.2729, TB1 1.2686, TB2M 1.1324, TB2S 1.2051,
+  decoy 1.0642, soill 1.1426, touchstone 1.3637; zero-shot grasshopper **2.3237** (worse than 1.9104) →
+  visual feature dropout does not help transfer.
+- Added per-board ZCA whitening (`src/zca_features.py`): feature covariance identity per board from unlabeled
+  board images only (shrinkage λ=0.05). Queued LOO grasshopper + decoy tests on `vision_hybrid_pca128_zca.npy`.
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.

@@ -33,3 +33,4 @@ loo_decoy_hybrid_pca128,vis,zero,2.857,0.1787,0.5017,3.2948,291
 loo_grasshopper_visonly_hybrid_pca128_decolor,vis,zero,2.2531,0.2711,0.6516,3.1005,686
 loo_grasshopper_visonly_hybrid_pca128_wdecolor,vis,zero,2.1938,0.2668,0.6574,3.1005,686
 loo_grasshopper_visonly_pca128_bal,vis,zero,2.8574,0.2259,0.5262,3.1005,686
+loo_grasshopper_visonly_pca128_vdrop,vis,zero,2.3237,0.2493,0.6254,3.1005,686
