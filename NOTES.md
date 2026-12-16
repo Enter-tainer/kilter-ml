@@ -583,6 +583,14 @@ Kilter shared (uuid,angle) rows n=365,034 with both difficulty_average:
   snapshots (53.9k Kilter rows changed between our two snapshots) — fine for refreshed retrain (1.303→1.307), and
   argues against mixing snapshots in one train/test split without time awareness.
 
+### Label-drift effect on v2 test predictions (`preds_v2_s0.npz` vs Oct snapshot)
+Of 9,556 v2 test rows, 9,039 have an Oct-snapshot label: 42.2% exactly unchanged, 19.3% |Δ|>0.01,
+3.5% |Δ|>0.25, 1.5% |Δ|>0.5, mean|Δ| 0.044 id. MAE against Dec label 1.3007 vs Oct label 1.3166.
+On drifted rows (|Δ|>0.5, n=138): MAE_new 2.089 vs MAE_old 2.800 → the model tracks the refreshed labels,
+while drifted rows are themselves noisier (MAE 1.29 stable vs 1.32 changed>0.01). corr(|err|,|drift|)=0.065.
+→ ~1.5% of test rows carry >0.5-id label churn; snapshot refresh (Dec) matters slightly and drift rows are a
+small irreducible error source (~consistent with seed noise ±0.004 overall).
+
 ## Experiment log
 - 2026-12-15: built dataset; found/fixed placeholder grade 1.0 + fp leakage; GBDT baseline done (test MAE 1.870,
   exact V 28.7%, ±1 V 68.6%). Sanity plot verified.
