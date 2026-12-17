@@ -21,21 +21,21 @@
 </p>
 
 <p align="center">
-  <img src="docs/figures/fig_teaser.png" alt="Figure 1: (A) a real Kilter climb shown as hold patches with roles and positions; (B) the vision-only per-hold token and 1.12M-parameter set transformer with no placement-ID embedding and no board token; (C) leave-one-board-out accuracy within ±1 V-grade: 42% mean baseline, 63% zero-shot, 68% with 20 reference grades" width="100%">
+  <img src="docs/figures/fig_teaser.png" alt="Figure 1: (A) a real Kilter climb shown as hold patches with roles and positions; (B) the vision-only per-hold token and 1.12M-parameter set transformer with no placement-ID embedding and no board token; (C) leave-one-board-out accuracy within ±1 V-grade: 42% mean baseline, 63% zero-shot, 67% with 20 reference grades" width="100%">
 </p>
 
 <p align="center">
   <sub><b>Figure 1. What the model sees, what it does, and why it matters.</b>
   <b>(A)</b> A climb is an unordered set of holds. Each hold has a wall position, a role (start / hand / finish / foot) and a photograph of the physical hold; the wall angle is known too. Shown here is a real Kilter Board climb (<i>Lack of Faith</i>, 11 holds, 40°) with its actual hold patches.
   <b>(B)</b> Each hold becomes a token built from geometry, role, a shared set embedding, and mask-pooled DINOv2 + DINOv3 features of its hold photo (PCA-128 → 32-d; hold scale via FiLM). <b>There is no placement-ID embedding and no board token</b>, so the model cannot memorize the hold catalog or board identity. A 4-layer, 1.12 M-parameter set transformer predicts the grade.
-  <b>(C)</b> Hold one board out of training entirely: across the five leave-one-board-out targets with at least 300 test climbs, the share of climbs graded within ±1 V-grade rises from 42% (mean predictor) to 63% zero-shot, and to 68% after fitting one board-level offset from 20 reference grades. For scale, Kilter's in-domain test is 84% within ±1 V-grade. Higher is better.</sub>
+  <b>(C)</b> Hold one board out of training entirely: across the five leave-one-board-out targets with at least 300 test climbs, the share of climbs graded within ±1 V-grade rises from 42% (mean predictor) to 63% zero-shot, and to 67% after fitting one board-level offset from 20 reference grades. For scale, Kilter's in-domain test is 84% within ±1 V-grade. Higher is better.</sub>
 </p>
 
 ## The 30-second version
 
 | On Kilter's test set | On an unseen wall, zero-shot | On an unseen wall, +20 reference grades |
 |:---:|:---:|:---:|
-| **84% within ±1 V-grade** · 40% exact | **63% within ±1 V-grade** (vs 42% mean baseline<sup>†</sup>) | **68% within ±1 V-grade**<sup>†</sup> |
+| **84% within ±1 V-grade** · 40% exact | **63% within ±1 V-grade** (vs 42% mean baseline<sup>†</sup>) | **67% within ±1 V-grade**<sup>†</sup> |
 
 <sub>† Mean over the five leave-one-board-out targets with test n ≥ 300. Across all eight targets (including the two tiny boards), within ±1 V-grade accuracy goes from 43% (mean baseline) to 57% zero-shot to 68% with 20 reference grades (oracle board-offset correction: 69%).</sub>
 
@@ -67,20 +67,19 @@ Across the eight boards, the unweighted mean is **86% within ±1 V-grade** and *
 
 **Unseen-wall transfer (leave-one-board-out).** For each target board, both the model and the PCA-128 transform are refit without that board; the target is then evaluated zero-shot and with a single additive offset fitted from *k* reference grades on the target board.
 
-- **Five targets with test n ≥ 300:** within ±1 V-grade **42%** (mean baseline) → **63%** zero-shot → **68%** with 20 reference grades.
+- **Five targets with test n ≥ 300:** within ±1 V-grade **42%** (mean baseline) → **63%** zero-shot → **67%** with 20 reference grades.
 - **All eight targets:** within ±1 V-grade **43%** (mean baseline) → **57%** zero-shot → **68%** with 20 reference grades (oracle 69%); exact grade 23% zero-shot → 28% with 20 reference grades.
 - **Calibration curve:** 5 reference grades already reach 65% within ±1 V-grade, 10 reach 67%, 20 reach 68% — one scalar, no retraining.
 - **Where it's still hard:** Decoy and Tension TB1 show mismatch beyond a simple scale shift; So iLL and Touchstone are small and noisy.
 
 <p align="center">
-  <img src="docs/figures/fig_release_v1.png" alt="Figure 2: within ±1 V-grade on seen boards, leave-one-board-out unseen boards with and without 20 reference grades, and new-wall calibration accuracy vs number of reference grades" width="100%">
+  <img src="docs/figures/fig_release_v1.png" alt="Figure 2: two panels — left: unseen-wall accuracy within ±1 V-grade for the mean baseline, zero-shot model, and 20-reference-grade calibration; right: calibration curve vs number of reference grades" width="100%">
 </p>
 
 <p align="center">
-  <sub><b>Figure 2. Detailed results.</b>
-  <b>Left:</b> share of test climbs graded within ±1 V-grade by the released 8-board model on each board's held-out split. Small-board tests (So iLL n=75, Touchstone n=33) are noisy.
-  <b>Middle:</b> for each held-out target board, within ±1 V-grade accuracy for the mean predictor (gray), zero-shot model (orange), and after estimating a single offset from 20 reference grades on that board (green). Only one scalar is added; no model weights change.
-  <b>Right:</b> mean within ±1 V-grade accuracy across all eight leave-one-board-out targets versus the number of reference grades used to fit the offset: 57% zero-shot, 68% with 20, 69% for the oracle correction.</sub>
+  <sub><b>Figure 2. What changes on a new wall.</b>
+  <b>Left:</b> share of climbs graded within ±1 V-grade on the five held-out boards with test n ≥ 300: predicting the board's average grade (42%), the vision-only model zero-shot (63%), and after calibrating one board-level offset from 20 reference grades (67%). For reference, the same model scores 84% on its seen Kilter test set.
+  <b>Right:</b> within ±1 V-grade accuracy averaged over all eight leave-one-board-out boards as a function of how many graded climbs you collect on the new wall: 57% with none, 67% with 10, 68% with 20, approaching the 69% oracle board-offset correction. Only one scalar is fitted; no model weights change.</sub>
 </p>
 
 ## Get the release

@@ -86,7 +86,7 @@ ax.text(5.0, 0.48, 'Same tokenizer & weights work on any board with hold photos'
 ax = fig.add_subplot(gs[0, 2])
 ax.set_title('C  Transfers to walls it has never seen', loc='left', fontsize=12.0, fontweight='bold', pad=10)
 labels = ['Mean\nbaseline', 'Zero-shot\n(no labels)', '+20 reference\ngrades']
-vals = [42.1, 63.1, 67.5]
+vals = [42.1, 63.1, 67.46]
 colors = ['#9ca3af', '#f59e0b', '#16a34a']
 bars = ax.bar(range(3), vals, color=colors, width=0.62, zorder=2)
 for b, v in zip(bars, vals):
