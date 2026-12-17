@@ -21,25 +21,25 @@
 </p>
 
 <p align="center">
-  <img src="docs/figures/fig_teaser.png" alt="Figure 1: (A) a real Kilter climb shown as hold patches with roles and positions; (B) the vision-only per-hold token and 1.12M-parameter set transformer with no placement-ID embedding and no board token; (C) leave-one-board-out test MAE: 3.62 mean baseline, 2.23 zero-shot, 2.02 with 20 reference grades" width="100%">
+  <img src="docs/figures/fig_teaser.png" alt="Figure 1: (A) a real Kilter climb shown as hold patches with roles and positions; (B) the vision-only per-hold token and 1.12M-parameter set transformer with no placement-ID embedding and no board token; (C) leave-one-board-out accuracy within ±1 V-grade: 42% mean baseline, 63% zero-shot, 68% with 20 reference grades" width="100%">
 </p>
 
 <p align="center">
   <sub><b>Figure 1. What the model sees, what it does, and why it matters.</b>
   <b>(A)</b> A climb is an unordered set of holds. Each hold has a wall position, a role (start / hand / finish / foot) and a photograph of the physical hold; the wall angle is known too. Shown here is a real Kilter Board climb (<i>Lack of Faith</i>, 11 holds, 40°) with its actual hold patches.
   <b>(B)</b> Each hold becomes a token built from geometry, role, a shared set embedding, and mask-pooled DINOv2 + DINOv3 features of its hold photo (PCA-128 → 32-d; hold scale via FiLM). <b>There is no placement-ID embedding and no board token</b>, so the model cannot memorize the hold catalog or board identity. A 4-layer, 1.12 M-parameter set transformer predicts the grade.
-  <b>(C)</b> Hold one board out of training entirely: across the five leave-one-board-out targets with at least 300 test climbs, test MAE falls from 3.62 (mean predictor) to 2.23 zero-shot, and to 2.02 after fitting one board-level offset from 20 reference grades. For scale, Kilter's in-domain test MAE is 1.29. Lower is better.</sub>
+  <b>(C)</b> Hold one board out of training entirely: across the five leave-one-board-out targets with at least 300 test climbs, the share of climbs graded within ±1 V-grade rises from 42% (mean predictor) to 63% zero-shot, and to 68% after fitting one board-level offset from 20 reference grades. For scale, Kilter's in-domain test is 84% within ±1 V-grade. Higher is better.</sub>
 </p>
 
 ## The 30-second version
 
 | On Kilter's test set | On an unseen wall, zero-shot | On an unseen wall, +20 reference grades |
 |:---:|:---:|:---:|
-| **1.29 MAE** · 84.3% within ±1 V-grade | **2.23 MAE** vs 3.62 mean baseline\* | **2.60 → 2.03 MAE** across all 8 walls\*\* |
+| **84% within ±1 V-grade** · 40% exact | **63% within ±1 V-grade** (vs 42% mean baseline<sup>†</sup>) | **68% within ±1 V-grade**<sup>†</sup> |
 
-<sub>\*Mean over the five leave-one-board-out targets with test n ≥ 300. &nbsp; \*\*Mean over all eight leave-one-board-out targets; oracle board-bias correction is 1.98.</sub>
+<sub>† Mean over the five leave-one-board-out targets with test n ≥ 300. Across all eight targets (including the two tiny boards), within ±1 V-grade accuracy goes from 43% (mean baseline) to 57% zero-shot to 68% with 20 reference grades (oracle board-offset correction: 69%).</sub>
 
-MAE is in grade-ID units — one grade ID is a small step on the 24-step ladder; ±1 V means within one V grade. The practical result: on a wall it has never seen, the model already ranks climbs sensibly (predictions correlate with true grade, Pearson 0.61–0.88) but is shifted by a board-specific difficulty offset. Collect **10–20 reference grades** from the new wall, fit **one scalar**, and mean MAE across all eight held-out walls drops from 2.60 to 2.03 — within 0.05 of an oracle per-board bias correction. No retraining, no new labels for the rest of the wall.
+**How to read this:** "within ±1 V-grade" means the predicted rounded grade is at most one V-grade away from the community grade (V4 vs V5 counts as a hit); "exact" means the same V-grade. The practical result: on a wall it has never seen, the model already ranks climbs sensibly (predictions correlate with true grade, Pearson 0.61–0.88) but is shifted by a board-specific difficulty offset. Collect **10–20 reference grades** from the new wall, fit **one scalar**, and within ±1 V-grade accuracy across all eight held-out walls jumps from 57% to 68% — almost closing the gap to the 69% oracle board-offset correction. No retraining, no new labels for the rest of the wall.
 
 ## Why it's interesting
 
@@ -52,35 +52,35 @@ MAE is in grade-ID units — one grade ID is a small step on the 24-step ladder;
 
 **In-domain test performance** — released 8-board model, fingerprint-grouped test splits:
 
-| Board | Test climbs | Test MAE ↓ | Within ±1 V ↑ |
+| Board | Test climbs | Exact V ↑ | Within ±1 V ↑ |
 |---|---:|---:|---:|
-| Kilter Board Original | 9,556 | **1.287** | 84.3% |
-| Tension TB1 (layout 9) | 2,576 | **1.258** | 85.3% |
-| Tension TB2 Mirror (layout 10) | 1,703 | **1.118** | 86.2% |
-| Tension TB2 Spray (layout 11) | 1,356 | **1.172** | 84.8% |
-| Decoy | 291 | **1.209** | 87.3% |
-| Grasshopper | 686 | **1.037** | 91.4% |
-| So iLL | 75 | 1.143 | 88.0% |
-| Touchstone | 33 | 1.788 | 81.8% |
+| Kilter Board Original | 9,556 | 40.5% | **84.3%** |
+| Tension TB1 (layout 9) | 2,576 | 43.7% | **85.3%** |
+| Tension TB2 Mirror (layout 10) | 1,703 | 44.5% | **86.2%** |
+| Tension TB2 Spray (layout 11) | 1,356 | 41.3% | **84.8%** |
+| Decoy | 291 | 45.7% | **87.3%** |
+| Grasshopper | 686 | 49.3% | **91.4%** |
+| So iLL | 75 | 46.7% | 88.0% |
+| Touchstone | 33 | 33.3% | 81.8% |
 
-Unweighted 8-board mean: **1.251 MAE**. So iLL (n=75) and Touchstone (n=33) have small, noisy test sets — included for completeness. A single vision-only model with no placement IDs matches the earlier board-specific Kilter baseline (1.287 vs 1.308 MAE on the refreshed snapshot) while removing the mechanism that blocked transfer.
+Across the eight boards, the unweighted mean is **86% within ±1 V-grade** and **43% exact**. So iLL (n=75) and Touchstone (n=33) have small, noisy test sets — included for completeness. A single vision-only model with no placement IDs matches the earlier board-specific Kilter baseline on the same two metrics (84.3% vs 83.4% within ±1 V; 40.5% vs 40.1% exact) while removing the mechanism that blocked transfer.
 
 **Unseen-wall transfer (leave-one-board-out).** For each target board, both the model and the PCA-128 transform are refit without that board; the target is then evaluated zero-shot and with a single additive offset fitted from *k* reference grades on the target board.
 
-- **Five targets with test n ≥ 300:** MAE 3.62 (mean baseline) → **2.23** zero-shot → **2.02** with 20 reference grades.
-- **All eight targets:** **2.60** zero-shot → **2.03** with 20 reference grades (oracle bias correction 1.98); ±1 V rises from 56.9% to **68.1%** (oracle 69.0%).
-- **Calibration curve:** 10 reference grades reach 2.09 mean MAE, 20 reach 2.03. One scalar, no retraining.
+- **Five targets with test n ≥ 300:** within ±1 V-grade **42%** (mean baseline) → **63%** zero-shot → **68%** with 20 reference grades.
+- **All eight targets:** within ±1 V-grade **43%** (mean baseline) → **57%** zero-shot → **68%** with 20 reference grades (oracle 69%); exact grade 23% zero-shot → 28% with 20 reference grades.
+- **Calibration curve:** 5 reference grades already reach 65% within ±1 V-grade, 10 reach 67%, 20 reach 68% — one scalar, no retraining.
 - **Where it's still hard:** Decoy and Tension TB1 show mismatch beyond a simple scale shift; So iLL and Touchstone are small and noisy.
 
 <p align="center">
-  <img src="docs/figures/fig_release_v1.png" alt="Figure 2: in-domain test MAE per board, leave-one-board-out zero-shot and offset-calibrated MAE per board, and the new-wall calibration curve from 0 to 100 reference grades" width="100%">
+  <img src="docs/figures/fig_release_v1.png" alt="Figure 2: within ±1 V-grade on seen boards, leave-one-board-out unseen boards with and without 20 reference grades, and new-wall calibration accuracy vs number of reference grades" width="100%">
 </p>
 
 <p align="center">
   <sub><b>Figure 2. Detailed results.</b>
-  <b>Left:</b> test MAE of the released 8-board model on each board's held-out split. Small-board tests (So iLL n=75, Touchstone n=33) are noisy.
-  <b>Middle:</b> for each held-out target board, leave-one-board-out zero-shot MAE (orange), mean-predictor baseline (gray), and test MAE after estimating a single offset from 20 reference grades on that board (green). Only one scalar is added; no model weights change.
-  <b>Right:</b> mean test MAE across all eight leave-one-board-out targets versus the number of reference grades used to fit the offset: 2.60 with none, 2.03 with 20, 1.98 for the oracle bias correction.</sub>
+  <b>Left:</b> share of test climbs graded within ±1 V-grade by the released 8-board model on each board's held-out split. Small-board tests (So iLL n=75, Touchstone n=33) are noisy.
+  <b>Middle:</b> for each held-out target board, within ±1 V-grade accuracy for the mean predictor (gray), zero-shot model (orange), and after estimating a single offset from 20 reference grades on that board (green). Only one scalar is added; no model weights change.
+  <b>Right:</b> mean within ±1 V-grade accuracy across all eight leave-one-board-out targets versus the number of reference grades used to fit the offset: 57% zero-shot, 68% with 20, 69% for the oracle correction.</sub>
 </p>
 
 ## Get the release

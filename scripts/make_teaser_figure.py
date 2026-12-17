@@ -86,17 +86,17 @@ ax.text(5.0, 0.48, 'Same tokenizer & weights work on any board with hold photos'
 ax = fig.add_subplot(gs[0, 2])
 ax.set_title('C  Transfers to walls it has never seen', loc='left', fontsize=12.0, fontweight='bold', pad=10)
 labels = ['Mean\nbaseline', 'Zero-shot\n(no labels)', '+20 reference\ngrades']
-vals = [3.615, 2.227, 2.022]
+vals = [42.1, 63.1, 67.5]
 colors = ['#9ca3af', '#f59e0b', '#16a34a']
 bars = ax.bar(range(3), vals, color=colors, width=0.62, zorder=2)
 for b, v in zip(bars, vals):
-    ax.text(b.get_x() + b.get_width() / 2, v + 0.07, f'{v:.2f}', ha='center', va='bottom',
+    ax.text(b.get_x() + b.get_width() / 2, v + 1.8, f'{v:.0f}%', ha='center', va='bottom',
             fontsize=11, fontweight='bold', color='#111827')
 ax.set_xticks(range(3)); ax.set_xticklabels(labels, fontsize=9.5)
-ax.set_ylabel('test MAE (grade IDs, lower is better)', fontsize=9.5)
-ax.set_ylim(0, 4.65); ax.grid(axis='y', alpha=0.25, zorder=0)
+ax.set_ylabel('% of climbs within ±1 V-grade', fontsize=9.5)
+ax.set_ylim(0, 112); ax.grid(axis='y', alpha=0.25, zorder=0)
 ax.tick_params(axis='y', labelsize=8.5)
-ax.text(0.0, 0.975, 'Leave-one-board-out targets with test n ≥ 300\n(mean of 5 boards; lower is better)',
+ax.text(0.0, 0.99, 'Unseen-wall leave-one-board-out targets with test n ≥ 300\n(mean of 5 boards; higher is better)',
         transform=ax.transAxes, fontsize=8.3, va='top', color='#4b5563')
 fig.savefig('docs/figures/fig_teaser.png', dpi=170, bbox_inches='tight', facecolor='white')
 print('saved docs/figures/fig_teaser.png')

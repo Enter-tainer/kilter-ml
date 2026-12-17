@@ -1,0 +1,9 @@
+board,n_test,baseline_exact_v,baseline_within1_v
+kilter,9556,0.143,0.433
+tension9,2576,0.176,0.414
+tension10,1703,0.133,0.413
+tension11,1356,0.145,0.419
+decoy,291,0.144,0.467
+grasshopper,686,0.175,0.426
+soill,75,0.240,0.493
+touchstone,33,0.121,0.364
